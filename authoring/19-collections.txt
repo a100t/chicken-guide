@@ -1,0 +1,44 @@
+Ordering, names & properties
+@@ List ordering | sort · sorted? · ascending order · descending order · comparator | (chicken sort)
+list 3 1 2 | '(3 1 2) | Build an unsorted list. | Keep this binding to distinguish sorting a copy from relinking the original pairs.
+sorted? a < | #f | Check increasing order. | The first element exceeds its successor. The test reports failure without rearranging the list.
+sort a < | '(1 2 3) | Return the elements in ascending order. | The comparator is passed as a procedure. The original list still starts with `3`.
+sort a > | '(3 2 1) | Return a descending copy. | Reversing the comparison changes which of two elements goes first.
+car a | 3 | Read the original first element. | The two copies have separate spines. Both sorts left the first pair of `a` alone.
+!3 | < | A numerical comparison cannot sort a list by itself. Pass it as the second argument of the copying operation.
+
+@@ In-place sorting | sort! · merge · sorted vector · vector mutation · merge order | (chicken sort)
+vector 4 1 3 | '#(4 1 3) | Allocate a vector with three unsorted keys. | Construct writable storage because the later sort changes the vector itself.
+sort a < | '#(1 3 4) | Make a sorted vector copy. | The copy starts with `1`. The original still has `4` in its first slot.
+vector-ref a 0 | 4 | Read the original before mutation. | Looking at `a` rather than the returned vector distinguishes the two forms of sorting.
+:a («sort!» a <) | '#(1 3 4) | Sort a itself in ascending order. | Now the first slot of `a` holds `1`. With destructive list sorting keep the returned head as well.
+merge '(1 4) '(2 3) < | '(1 2 3 4) | Combine two sorted lists in ascending order. | Both inputs must already follow the comparator. The result interleaves their elements.
+
+@@ Keyword objects | keyword? · string->keyword · keyword->string · keyword literal · keyword identity | (chicken keyword)
+keyword? width: | #t | Test a trailing-colon literal. | The keyword is self-evaluating. It needs no apostrophe and no variable named `width`.
+string->keyword "width" | width: | Intern a keyword from its name. | The name string omits the colon. The resulting value can label an argument.
+keyword->string b | "width" | Recover the keyword's plain name. | The marker belongs to the source spelling and is absent from the returned text.
+eq? b width: | #t | Compare the generated keyword to the literal by identity. | Both denote the same keyword object. Repeated conversion of the same name preserves identity.
+keyword? 'width | #f | Test the ordinary symbol width. | A symbol with a matching name is a different kind of object from a keyword.
+!3 | symbol->string | The argument is a keyword object. Use the keyword name operation.
+
+@@ Looking up keyword arguments | get-keyword · keyword list · keyword fallback · missing keyword · false keyword value | (chicken keyword)
+list x: 2 y: #f | '(x: 2 y: #f) | Build an alternating keyword and value list. | The first and third elements label the values immediately following them.
+get-keyword x: a | 2 | Look up x in the argument list. | Search with the keyword itself, followed by the list of arguments.
+get-keyword z: a | #f | Look up absent z without a default. | A missing key produces `#f` here. That alone does not distinguish absence from an explicit false value.
+get-keyword z: a (lambda () 7) | 7 | Supply a default thunk for absent z. | The fallback procedure is called with no arguments only when no entry is found.
+get-keyword y: a (lambda () 7) | #f | Use the same fallback for present y. | The stored value is false. Because the keyword exists, the fallback is skipped.
+
+@@ Symbol properties | put! · get · remprop! · property list · property default | (chicken plist)
+(«put!» 'guide-node 'size 3) | Attach size 3 to the symbol guide-node. | The property belongs to the symbol. Read it back rather than relying on the writer's return value. | (get 'guide-node 'size) | 3
+get 'guide-node 'size | 3 | Read the size property. | Supply the object symbol first and property key second.
+get 'guide-node 'color 'blue | 'blue | Use blue for a missing color. | The optional value is returned when the property is absent. This lookup does not attach it.
+(«put!» 'guide-node 'size 8) | Replace size with 8. | Reusing the same object and key replaces their value. A later lookup now sees `8`. | (get 'guide-node 'size) | 8
+(«remprop!» 'guide-node 'size) | Remove the size property. | Removing the key restores the missing-property result. Other symbols are unaffected. | (get 'guide-node 'size) | #f
+
+@@ Path components | pathname-file · pathname-extension · pathname-strip-extension · pathname-replace-extension · make-pathname | (chicken pathname)
+pathname-file "src/main.scm" | "main" | Extract the filename stem. | The directory and final extension are both omitted. No file needs to exist.
+pathname-extension "src/main.scm" | "scm" | Extract the final extension. | The returned characters exclude the separating dot.
+pathname-strip-extension "data.old.txt" | "data.old" | Remove just the last extension. | The earlier dot stays in the stem. Only the final suffix disappears.
+pathname-replace-extension "a.scm" "o" | "a.o" | Replace scm by o. | Supply the new extension without a dot. The procedure inserts the separator.
+make-pathname #f a b | "main.scm" | Reassemble a and b with no directory. | The false directory avoids a platform-specific separator. The filename and extension get one dot between them.

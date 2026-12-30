@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.exe
+*-missed.txt
+.venv/
+.checks/
+LOCAL.md
+*.tmp

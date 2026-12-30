@@ -1,0 +1,54 @@
+Truth & choice
+@@ Truth values | #t · #f · not · boolean? · truthiness
+(define a «#t») | Write the short true literal. | A boolean evaluates to itself. It needs neither a quote nor a call.
+(define b «#f») | Write the short false literal. | Only `#f` selects the false branch of a conditional. The number `0` counts as true.
+(define c («not» 0)) | Negate the truth of zero. | Since zero counts as true, `c` is `#f`. Negation always gives a boolean.
+(define d («boolean?» 0)) | Test whether zero itself is a boolean. | A value can pass an `if` test without being `#t`. Zero is a number, so this predicate returns `#f`.
+(define e (if «'()» 1 2)) | Test the empty list directly. | An empty list also counts as true. To ask whether a list has elements, test `(not (null? xs))` instead.
+!5 | () | An empty combination has no operator. Quote the empty list to supply a value.
+= (and a (not b) (not c) (not d) (= e 1))
+
+@@ Choosing one expression | if · consequent · alternative · lazy branch · nested if
+(define n «-3») | Set n to negative three. | The minus touches the digits. `(- 3)` would call the unary negation procedure instead.
+(define a («if» (< n 0) (- n) n)) | Choose the magnitude with a sign test. | The test is true, so only `(- n)` runs. Negating `-3` gives `3`.
+(define b (if (= n 0) 0 «(/ 1 n)»)) | Return the reciprocal in the nonzero branch. | The last operand is the alternative. Here it gives the exact fraction `-1/3`. At zero the division would be skipped.
+(define c (if (> n 0) 'pos «(if (= n 0) 'zero 'neg)»)) | In the other branch distinguish zero from negative. | The first comparison fails. The second also fails, leaving the symbol `neg`.
+(define d ((«if» (< n 0) - +) n)) | Choose a unary sign procedure before applying it. | The conditional itself supplies a procedure. The outer call then computes `(- -3)`, giving `3`.
+!2 | if-not | There is no if-not binding here. Swap branches or negate the test to invert the choice.
+= (and (= a d 3) (= b -1/3) (eq? c 'neg))
+
+@@ Short circuits | and · or · fallback · guard expression · identity value
+(define a («and» 1 2 3)) | Return the last value if all three pass. | Every operand counts as true. `and` returns the last one, `3`, rather than replacing it with `#t`.
+(define b («or» #f 0 3)) | Keep the first nonfalse operand. | Zero wins. The last operand is skipped even though it too would pass the test.
+(define c («and» #f (/ 1 0))) | Stop on false before the division. | Once the first test fails the expression returns `#f`. An ordinary procedure would evaluate its arguments before entering its body.
+(define d «(and)») | Write the empty conjunction. | No test failed. The identity value for a conjunction is `#t`.
+(define e «(or)») | Write the empty disjunction. | No test succeeded. With no operands the result is `#f`.
+!3 | or | A false first operand makes or continue into exact division by zero.
+= (and (= a 3) (= b 0) (not c) d (not e))
+
+@@ Clauses and receivers | cond · else · => · test-only clause · receiver
+(define n «3») | Bind n to three. | The next tests will overlap: `3` is both positive and odd. Clause order will decide the result.
+(define a («cond» ((positive? n) 'p) (else 'z))) | Choose p for a positive n and z otherwise, using clauses. | Each clause groups a test with its result expressions. The first successful test ends the search.
+(define b (cond ((odd? n) 'odd) «(else 'even)»)) | Supply the final even fallback clause. | `else` stands in the test position of the last clause. This time the odd clause wins before it.
+(define c (cond «((+ n 1))» (else 0))) | Return the successful sum test itself. | A clause containing only its test returns that test's value. The sum is `4`, so no second expression is needed.
+(define d (cond ((+ n 1) «=>» -) (else 0))) | Pass the successful sum to unary minus. | The receiver gets the actual test value, once. The result is `(- 4)`, or `-4`.
+!5 | => 1 | The arrow must be followed by one receiver expression. Here both 1 and the minus sign follow it. Keep only the procedure.
+= (and (eq? a 'p) (eq? b 'odd) (= c 4) (= d -4))
+
+@@ Dispatch on data | case · datum list · literal key · case fallback · case receiver
+(define k «'b») | Use b as a symbol key. | The key expression is evaluated once. Quoting makes it the symbol itself, independent of any variable named `b`.
+(define a («case» k ((a b) 1) (else 0))) | Select 1 for either of two literal symbols. | The clause contains a list of datums. There is no quote before `(a b)` and no procedure call to `a`.
+(define b (case k («(b)» 'yes) (else 'no))) | Write a one-datum group for b. | Even one candidate needs a surrounding list. The selected body returns the symbol `yes`.
+(define c (case (+ 1 2) («(1 3 5)» 'odd) (else 'x))) | Match any of the first three positive odd integers. | The key evaluates to `3`. The matching numbers are literal data, not three tests to evaluate.
+(define d (case k ((b) «=>» symbol->string) (else ""))) | Send the matched key to the string converter. | The receiver sees the original symbol `b`, producing `"b"`. No second lookup is needed.
+!3 | b | A case clause takes a parenthesized group of candidate datums, even for a single symbol.
+= (and (= a 1) (eq? b 'yes) (eq? c 'odd) (string=? d "b"))
+
+@@ Conditional effects | when · unless · positive? · negative? · zero?
+(define n «0») | Start a counter at zero. | Later forms read the updated counter. These examples depend on evaluation order between forms.
+(«when» (zero? n) (set! n 2)) | Run the write only if the zero test succeeds. | A true test runs the body. Read `n` afterward to see `2`. The update itself has no useful return value.
+(«unless» (negative? n) (set! n (+ n 1))) | Increment n only if the negative test fails. | `2` is not negative, so the body runs and stores `3`. Switching the guard to `when` here would leave `n` at `2`.
+(when («negative?» n) (set! n 0)) | Clear n only for a negative value. | The test fails at `3`. The write is skipped and `n` stays `3`.
+(when (positive? n) (set! n 4) «(set! n (+ n 1))») | Increment n after the first write in the same body. | Multiple body expressions already run in sequence. The second write reads the new `4`, giving `5`.
+!4 | negative | The question mark belongs to the predicate's name. No variable negative is bound.
+= (= n 5)

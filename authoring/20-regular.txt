@@ -1,0 +1,44 @@
+Regular expressions & input
+@@ Searching with irregex | irregex · irregex-search · irregex-match-substring · irregex-match-start-index · irregex-match-end-index | (chicken irregex)
+(define rx («irregex» "[0-9]+")) | Compile a pattern for one or more decimal digits. | The plus belongs to the pattern string. It repeats the bracketed class and requires at least one digit. | (irregex? rx) | #t
+(define hit («irregex-search» rx "id42!")) | Find a digit run anywhere in id42!. | Success returns a match object, not the matched text. Pass it to a selector to get the characters or positions. | (irregex-match-data? hit) | #t
+irregex-match-substring hit | "42" | Extract the full match from hit. | Without a group index the selector returns the entire matched span.
+irregex-match-start-index hit | 2 | Get its first character position. | Two letters occur before the match. The first digit therefore has index `2`.
+irregex-match-end-index hit | 4 | Get the exclusive upper boundary. | The end points at the exclamation mark. Subtracting the start from the end gives the length `2`.
+!3 | string-length | A match record stores positions and groups. Extract text before applying string operations.
+
+@@ Capturing groups | irregex-match · irregex-match-data? · capture group · whole match · partial match | (chicken irregex)
+(define m («irregex-match» "([a-z]+)([0-9]+)" "ab12")) | Match the complete string with two captures. | The first parenthesized group takes letters. The second takes digits. A whole-string match must cover both ends. | (irregex-match-data? m) | #t
+irregex-match-substring m 0 | "ab12" | Extract the group numbered zero. | Group zero is the whole match, including both captures.
+irregex-match-substring m 1 | "ab" | Extract the first numbered capture. | The first opening parenthesis around a capturing expression gives group `1`.
+irregex-match-substring m 2 | "12" | Extract the second capture. | Captured digits remain text. Use `string->number` for arithmetic.
+irregex-match "[0-9]+" "ab12" | #f | Require digits to match the complete input. | The leading letters prevent a complete match. A search could still find the final two digits.
+
+@@ Replacing and splitting | irregex-replace · irregex-replace/all · irregex-split · irregex-extract · repeated match | (chicken irregex)
+irregex-replace "[0-9]" "a1b2" "_" | "a_b2" | Replace the first digit with an underscore. | The unqualified replacement stops after one match. The final `2` survives.
+irregex-replace/all "[0-9]" "a1b2" "_" | "a_b_" | Replace every digit by an underscore. | The slash and `all` are part of the procedure name. Both matches now contribute replacements.
+irregex-split "[,;]" "a,b;c" | '("a" "b" "c") | Split at commas or semicolons. | The pattern describes separators. The returned strings are the intervening pieces.
+irregex-extract "[0-9]+" "a12b3" | '("12" "3") | Keep the digit runs in order. | Extraction keeps what matched. The plus joins adjacent digits into one match.
+irregex-extract "[0-9]" "abc" | '() | Collect digits from an input with none. | An empty collection of matches is `()`. A single failed search would return `#f`.
+
+@@ Lines and fragments | read-line · read-string · read-lines · line limit · EOF object | (chicken io)
+(define p («open-input-string» "ab\ncd\nef")) | Prepare three lines without a final newline. | The two newline escapes separate three pieces of text. The initial cursor precedes `a`. | (peek-char p) | #\a
+read-line p | "ab" | Consume the first line. | The reader consumes the line terminator without retaining it in the returned string.
+read-string 1 p | "c" | Read exactly one available character as a string. | The count comes before the port. The cursor now precedes the `d` on the second line.
+read-lines p | '("d" "ef") | Collect the remaining lines. | The unfinished second line contributes `"d"`. The last line is kept even without a newline.
+eof-object? (read-line p) | #t | Check the next line read for exhaustion. | No text remains. An empty line would instead produce an empty string.
+!3 | read-char | The character reader accepts a port, without a leading count, and returns a character.
+
+@@ Datums from text | read-list · read · peek-char · read-char · read-string | (chicken io) (scheme read)
+(define p («open-input-string» "1 (a b) 3")) | Supply three datums in a single string. | A parenthesized list in the middle occupies one datum position. | (peek-char p) | #\1
+read p | 1 | Read the first number as a Scheme value. | Only the token is consumed. The space after `1` remains available for a character operation.
+peek-char p | #\space | Inspect the following separator. | Peeking reports the character without advancing past it.
+read-char p | #\space | Consume the separator explicitly. | The next unread character now opens the list.
+read-list p | '((a b) 3) | Read all remaining datums into a list. | The nested list is one item. The final number is a second item in the returned list.
+
+@@ Writing to a port | write-line · write-string · write-char · newline · output snapshot | (chicken io) (scheme write)
+(define p «(open-output-string)») | Open a fresh textual output buffer. | A snapshot before the first write contains no characters. | (get-output-string p) | ""
+(«write-char» #\x p) | Append the character x. | Writing a character adds just the character itself, without a source prefix. | (get-output-string p) | "x"
+(«write-string» "ab" p 0 1) | Send only the first character of ab to p. | The port precedes the half-open bounds. Position `0` contributes `a`; position `1` is excluded. | (get-output-string p) | "xa"
+(«newline» p) | Append one line ending. | The output snapshot includes the newline even though it ends a line. | (get-output-string p) | "xa\n"
+(«write-line» "z" p) | Write z and terminate its line. | This call appends both the text and a line ending. Earlier snapshots did not clear the buffer. | (get-output-string p) | "xa\nz\n"

@@ -1,0 +1,45 @@
+CHICKEN text & formatting
+@@ Splitting and joining | string-split · string-intersperse · string-chop · string-chomp · separator set | (chicken string)
+string-split "one two" | '("one" "two") | Split on ordinary whitespace. | The separator disappears and each field becomes a distinct string in a list.
+string-split "a:b,c" ":," | '("a" "b" "c") | Split on either a colon or comma. | The separator string describes individual delimiter characters. It does not require a colon immediately followed by a comma.
+string-intersperse b "-" | "a-b-c" | Insert one hyphen between consecutive fields. | Three fields need two separators. There is no leading or trailing hyphen.
+string-chop "abcde" 2 | '("ab" "cd" "e") | Cut into chunks of size two. | A short last chunk survives instead of being padded or dropped.
+string-chomp "cat\n" | "cat" | Remove the final line ending. | The newline is at the end of the input. The remaining letters are unchanged.
+!3 | string-append | The first argument is a list of fields, not an individual string operand.
+
+@@ Searching for a substring | substring-index · substring=? · offset · search start · string-compare3 | (chicken string)
+substring-index "ab" "zababa" | 1 | Find the first ab inside zababa. | The needle comes first. One character precedes the match, so the zero-based offset is `1`.
+substring-index "ab" "zababa" 2 | 3 | Repeat starting the search at 2. | The match at `1` is behind the cursor. The next one starts at absolute position `3`.
+substring-index "z" "abc" | #f | Search for an absent z. | Failure is false. A successful match starting at index `0` is a true value in Scheme.
+substring=? "ab" "ab" | #t | Compare the two complete spans for equality. | Without offsets both comparisons start at the beginning. The letters match in order.
+string-compare3 "a" "a" | 0 | Make a three-way comparison of identical text. | Equality is reported by the integer `0`, which still counts as true. Test the result numerically.
+
+@@ Replacing characters | string-translate · string-translate* · deletion · translation table · substitution | (chicken string)
+string-translate "abc" "ac" "XY" | "XbY" | Translate a to X and c to Y. | Match character positions in the two mapping strings. Unlisted `b` passes through.
+string-translate "a-b-c" "-" | "abc" | Drop all hyphens. | Omitting the destination removes matching characters. An empty destination string is not the same as omission.
+string-translate b "ab" "ba" | "bac" | Exchange a and b in a single translation. | A newly emitted character is not translated again. The first two positions exchange their spellings.
+string-translate* "ab!" '(("ab" . "xy")) | "xy!" | Replace a two-character substring as a unit. | The starred form takes an association list of source strings and replacements. The exclamation mark survives.
+string-translate* d '(("!" . "...")) | "xy..." | Expand the exclamation mark to three dots. | A substring replacement may change the length of the text. The leading `xy` is copied unchanged.
+
+@@ Concatenation and conversion | conc · ->string · reverse-string-append · reverse-list->string · number formatting | (chicken string)
+conc 'x "=" 3 | "x=3" | Concatenate a symbol, separator and number. | CHICKEN converts the values to display text. No automatic separator is inserted.
+->string 42 | "42" | Convert a single value to display text. | The result consists of two characters. It is no longer the integer `42`.
+reverse-string-append '("ab" "cd") | "cdab" | Append the pieces in reverse list order. | The order of pieces changes, while the letters within each piece retain their order.
+reverse-list->string '(#\c #\b #\a) | "abc" | Build a string from characters stored backward. | This suits a list accumulated by prepending each newly read character.
+conc b ":" d | "42:abc" | Join b and d with an explicit colon. | Both earlier values are strings. The colon contributes one extra character between them.
+!4 | string->list | The input is already a list of characters. Convert in the opposite direction and reverse.
+
+@@ Format directives | sprintf · ~A · ~S · ~~ · ~% | (chicken format)
+sprintf "~A" "hi" | "hi" | Format a string as display text. | The directive emits the two letters without delimiting quotation marks.
+sprintf "~S" "hi" | "\"hi\"" | Format the same string in readable notation. | The result includes both double quotes. Escape them inside the expected string literal.
+sprintf "~A:~A" 'x 7 | "x:7" | Supply two display arguments around a colon. | Directives consume argument values from left to right. The colon is literal text.
+sprintf "~~" | "~" | Produce a single tilde. | Doubling the prefix writes it literally without consuming another argument.
+sprintf "ok~%" | "ok\n" | Terminate ok with a newline directive. | The directive contributes one line break to the returned string. It does not print to the console.
+!2 | fprintf | The port-formatting variant requires a destination before its format string.
+
+@@ Choosing a format destination | format · format string · ~O · ~X · ~B | (chicken format)
+format "~A" 17 | "17" | Format 17 with a string as the first argument. | A format string in first position requests a returned string. No output port is supplied.
+format #f "~O" 17 | "21" | Choose a returned string explicitly and write octal. | The false destination requests a string result. Two eights and a unit give `17` in decimal.
+sprintf "~X" 16 | "10" | Render sixteen in hexadecimal. | A one in the sixteens position and a zero in the units position give `"10"`.
+sprintf "~B" 5 | "101" | Render five in binary. | The text contains one four and one unit. No `#b` prefix is included.
+sprintf "~S" '(1 2) | "(1 2)" | Render a list in readable notation. | The apostrophe belongs to the source expression, not to the list. The output starts at the opening parenthesis.

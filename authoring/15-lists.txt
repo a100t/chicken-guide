@@ -1,0 +1,47 @@
+Lists & vectors
+@@ Suffix searches | memq · memv · member · suffix search · search miss | (scheme base)
+memq 'b '(a b c b) | '(b c b) | Search for symbol b by identity. | The answer starts at the first hit and retains every later item, including the second `b`.
+memv 2 '(1 2 3) | '(2 3) | Search for 2 by equivalence. | The returned value is the tail beginning with `2`, not an index.
+member (list 2) '((1) (2) (3)) | '((2) (3)) | Search structurally for a fresh singleton. | The key matches a nested list by contents, so the outer suffix contains two lists.
+memq 'c a | '(c b) | Search the earlier suffix for c. | The first result is itself a list. Skipping its `b` leaves `(c b)`.
+member 'z d | #f | Check for z by structural comparison. | A miss produces false. Even a hit on the final item would return a nonempty list.
+
+@@ Association lists | assq · assv · assoc · association list · lookup pair | (scheme base)
+assq 'x '((x . 2) (y . 4)) | '(x . 2) | Look up the symbol x by identity. | The matching entry includes its key. It is one pair, not the suffix starting there.
+cdr a | 2 | Extract the payload of the dotted entry. | The dot placed `2` directly in the second slot. No extra selector is needed.
+assv 2 '((1 a) (2 b)) | '(2 b) | Find the entry with numeric key 2 by equivalence. | This entry is a proper list, so its tail is `(b)` rather than the symbol `b`.
+cadr c | 'b | Select the second item of the proper entry. | One tail step followed by a first-slot step extracts the payload itself.
+assoc "x" '(("x" . 9)) | '("x" . 9) | Compare string keys by contents. | Structural comparison checks the letters of the key and returns the whole dotted pair.
+!2 | cadr | The second slot holds a number. It has no further first slot.
+
+@@ Concatenation and tails | append · reverse · list-tail · list-copy · improper result | (scheme base)
+append '(a b) '(c d) | '(a b c d) | Join two lists in order. | Elements of both inputs occupy the same level. `list` would nest the inputs instead.
+reverse a | '(d c b a) | Return a reversed list. | The front of `a` remains `a`. The returned spine starts at the other end.
+list-tail a 2 | '(c d) | Keep the suffix after two pairs. | Following two `cdr` links reuses the original tail rather than allocating a new one.
+list-copy c | '(c d) | Duplicate the suffix's pair spine. | Contents compare equal even though each nonempty spine has its own pairs.
+append '(a b) 'end | '(a b . end) | Attach a symbol as the final tail. | The last argument becomes the tail directly. Ending in `end` instead of `()` makes this improper.
+!3 | cdr | cdr always takes one pair. The extra count requires a selector that accepts a distance.
+
+@@ List constructors | make-list · list-set! · list->vector · vector->list · list-ref | (scheme base)
+make-list 3 'x | '(x x x) | Allocate three list cells filled with x. | The count comes first and the fill value second. The resulting pairs are writable.
+:a («list-set!» a 1 'y) | '(x y x) | Write y into the middle of a. | Index `1` selects the second pair. Check the list itself after the write.
+list->vector a | '#(x y x) | Copy the elements into vector slots. | The result has three indexed slots in list order. Its outer storage is separate.
+vector->list c 1 3 | '(y x) | List the vector positions from 1 through 2. | The upper boundary `3` is excluded, so the result has two elements.
+list-ref d 0 | 'y | Extract the element at index zero. | Reading the first element removes the outer list layer. A tail operation at zero would return the whole list.
+!2 | vector-set! | a is made of pairs. It is not the vector created by the following form.
+
+@@ Vector slices | vector-copy · vector-copy! · vector-append · vector-fill! · vector-set! | (scheme base)
+vector-copy '#(1 2 3 4) 1 4 | '#(2 3 4) | Copy slots starting at 1 and stopping before 4. | Three slots survive. The result can be modified independently of the constant.
+:a («vector-set!» a 0 9) | '#(9 3 4) | Write 9 to slot zero. | Only the first slot changes. The new vector is the object to inspect.
+vector-append a '#(5) | '#(9 3 4 5) | Add one vector's slots after another's. | The second argument contributes one element, not a nested vector.
+:c («vector-copy!» c 1 a 0 2) | '#(9 9 3 5) | Copy a's first two slots into c at 1. | Destination and offset precede the source. The range `[0,2)` overwrites positions `1` and `2`.
+:c («vector-fill!» c 0 2 4) | '#(9 9 0 0) | Fill the final two slots with zero. | The start is included; the end is excluded. The first two slots retain their nines.
+!2 | vector-ref | Reading a vector takes no replacement value. Use the writer for a third argument.
+
+@@ Vector traversal | vector-map · vector-for-each · vector->string · string->vector · vector-ref | (scheme base)
+vector-map abs '#(-2 3) | '#(2 3) | Map magnitude over a vector. | A vector input produces a new vector. The original first slot is still negative.
+vector-map + a '#(4 5) | '#(6 8) | Add corresponding slots of two vectors. | The first result combines `2` and `4`. The second combines `3` and `5`.
+string->vector "cat" | '#(#\c #\a #\t) | Turn the string into character slots. | The values are individual characters, not symbols or one-letter strings.
+vector->string c 1 3 | "at" | Build text from the final two characters. | The half-open interval selects `#\a` and `#\t` in that order.
+(define e 0)↵(«vector-for-each» (lambda (v) (set! e (+ e v))) b) | Sum b by updating e on each visit. | The visitor sees `6` and `8`. The check reads the accumulator after both effects. | e | 14
+!4 | string->vector | The argument c is already a vector. Choose the conversion accepting character slots.

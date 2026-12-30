@@ -1,0 +1,54 @@
+Ports & exceptions
+@@ Character input | open-input-string · peek-char · read-char · eof-object? · close-input-port
+(define p («open-input-string» "ab")) | Treat the text ab as an input port. | A new cursor starts before `a`. Reading from `p` advances that cursor without altering the string.
+(define a («peek-char» p)) | Inspect the next character without consuming it. | The result is `#\a`. The next actual read will still see the same character.
+(define b («read-char» p)) | Consume one character. | The cursor moves past `a` to `b`. The values of `a` and `b` on this sheet are equal.
+(define c («read-char» p)) | Consume the remaining character. | This returns `#\b`. A further read would produce the end-of-file object.
+(define done («eof-object?» (read-char p))) | Test the result of one more read for exhaustion. | End of input is a special object, distinct from the boolean `#f`. Check it before using a character operation.
+!2 | char->integer | The argument p is a port, not a character. Preview the character at its cursor without advancing it.
+= (and (char=? a b) (char=? c #\b) done)
+
+@@ Reading data | read · scheme read · datum · textual input · EOF
+(import «(scheme read)») | Import the standard datum reader. | `read` parses one Scheme datum at a time. Whitespace and comments can occur between successive datums.
+(define p («open-input-string» "(a 1) 7")) | Prepare a port containing a list followed by a number. | The input text has two top-level datums even though it occupies a single line.
+(define x («read» p)) | Parse one datum from p. | The entire list `(a 1)` is returned as data. The reader does not attempt a call to `a`.
+(define y «(read p)») | Parse the next datum from the same port. | The cursor passed the closing parenthesis. The reader skips the space and returns the number `7`.
+(«close-input-port» p) | Close the input side when finished. | Closing releases the port for input. The list and number already read are still available.
+!3 | string->number | p is an input port, not text containing a number. Parse the next datum from that port.
+= (and (equal? x '(a 1)) (= y 7))
+
+@@ Writing text or data | display · write · open-output-string · get-output-string · scheme write
+(import «(scheme write)») | Import the standard data writers. | Both writers below take an object and then a destination. A supplied port keeps the example off the terminal.
+(define p «(open-output-string)») | Allocate an empty string output port. | The output accumulates in memory, allowing the precise spelling to be checked later.
+(«display» "ok" p) | Send the contents of the string to p. | Only `o` and `k` are written. The double quotes that delimit the source literal do not reach the port.
+(«write» "ok" p) | Append the readable string representation. | This time the quotes are part of the output. The four additional characters are a quote, `o`, `k`, a quote.
+(define s («get-output-string» p)) | Retrieve the accumulated output. | There is no automatic separator or newline. The result has six characters, starting with the unquoted text.
+!2 | open-output-string | A bare name leaves p holding a constructor rather than a destination for display.
+= (string=? s "ok\"ok\"")
+
+@@ Binary ports | open-input-bytevector · read-u8 · read-bytevector · open-output-bytevector · write-u8
+(define p («open-input-bytevector» #u8(4 5 6))) | Open three bytes for binary input. | The first unread byte has value `4`. No text encoding is involved.
+(define a («read-u8» p)) | Consume one unsigned byte. | This gives the integer `4`. The next read starts at `5`.
+(define b («read-bytevector» 8 p)) | Read up to eight remaining bytes. | Only two bytes remain. The shorter result is `#u8(5 6)`, rather than eight bytes padded with zeros.
+(define q «(open-output-bytevector)») | Create an in-memory binary destination. | The destination collects bytes and starts empty. Recover its contents with `get-output-bytevector`.
+(«write-u8» a q) | Send the original first byte to q. | The value comes before the port. Reading back the buffer yields the one-byte object `#u8(4)`.
+!2 | read-char | This is binary input. Character decoding requires a textual port.
+= (and (equal? b #u8(5 6)) (equal? (get-output-bytevector q) #u8(4)))
+
+@@ Guarding a computation | guard · raise · error · error-object? · error-object-message
+(define (fail) («raise» 'stop)) | Raise the symbol stop as an exception. | The procedure body runs only on a call. A raised value can be a symbol rather than an error object.
+(define a («guard» (e ((eq? e 'stop) 1)) (fail))) | Handle the matching symbol with a clause. | The handler binds `e` to the raised value. The matching clause supplies `1` as the result of the whole guard.
+(define b (guard (e «(else 0)») (fail))) | Catch any raised value with the default clause. | A final `else` handles the symbol without inspecting it. With no matching clause the exception would propagate.
+(define c (guard (e (else 0)) «(+ 2 3)»)) | Add 2 and 3 under a handler without raising. | No clause runs for an ordinary return. The sum `5` passes through unchanged.
+(define d↵  (guard (e ((error-object? e)↵             («error-object-message» e)))↵    (error "bad" 7))) | Extract the message from the error object. | The message is `"bad"`. The extra object `7` belongs to the irritants, separate from the message.
+!2 | begin | The binding and clause list belongs to guard. In begin it would be an ordinary call to unbound e.
+= (and (= a 1) (= b 0) (= c 5) (string=? d "bad"))
+
+@@ CHICKEN handlers | handle-exceptions · condition-case · condition-predicate · abort · exn
+(import «(chicken condition)») | Import CHICKEN's condition operations. | The following handlers can inspect a structured condition by kind or return a fallback for any exception.
+(define (bad) («abort» 'stop)) | Signal the noncontinuable symbol stop. | `abort` transfers control to the exception handler. Calling `bad` does not produce an ordinary return value.
+(define a («handle-exceptions» e e (bad))) | Catch the exception as e and return that object. | The order is variable, handler expression, protected body. The second `e` is evaluated only on failure.
+(define b↵  («condition-case» (error "bad")↵    (e (exn) 'caught))) | Match an exn condition and return caught. | Here the protected expression comes first. The handler binds the condition to `e` and tests for the `exn` kind.
+(define c↵  (handle-exceptions e↵    ((«condition-predicate» 'exn) e)↵    (error "bad"))) | Build a predicate for the exn kind inside the handler. | The inner call makes a predicate. The outer parentheses apply that procedure to `e`, yielding `#t`.
+!3 | begin | begin would evaluate e before bad. It introduces no exception variable.
+= (and (eq? a 'stop) (eq? b 'caught) c)

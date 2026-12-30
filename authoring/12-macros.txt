@@ -1,0 +1,53 @@
+Patterns & expansion
+@@ One rewrite rule | define-syntax · syntax-rules · pattern · expansion · macro use
+(«define-syntax» inc↵  (syntax-rules ()↵    ((_ x) (+ x 1)))) | Bind inc to a pattern transformer. | The empty list names no auxiliary literals. `_` matches the macro name, and `x` stands for the supplied syntax.
+(define a («inc» 2)) | Expand the increment of 2. | Replacing `x` in the template yields `(+ 2 1)`. Its value is `3`.
+(define b (inc «(* 2 a)»)) | Increment twice the value of a. | A whole expression fits one pattern variable. Expansion gives `(+ (* 2 a) 1)`, or `7`.
+(define c «(inc (inc 0))») | Nest two increments around zero. | The outer expansion contains another macro use. After both rewrites the expression is `(+ (+ 0 1) 1)`.
+(define d «'(inc 2)») | Keep the call to inc on 2 as data. | Quotation protects the list from expansion. The first datum is the symbol `inc`, and no addition runs.
+!2 | inc 1 | The transformer has exactly one operand pattern. Two supplied operands match no rule.
+= (and (= a 3) (= b 7) (= c 2) (equal? d '(inc 2)))
+
+@@ Repetition in a pattern | ... · ellipsis · repeated operand · empty match · repeated template
+(define-syntax pack↵  (syntax-rules ()↵    ((_ x «...») (list x ...)))) | Allow zero or more occurrences of x. | The repeated pattern collects operand syntax. The template ellipsis emits those matches as arguments of `list`.
+(define a «(pack)») | Match no repeated operands. | The expansion is `(list)`, so the value is the empty list.
+(define b «(pack 3)») | Match one operand, the number 3. | The expansion `(list 3)` retains a one-element list rather than returning the number alone.
+(define c «(pack 1 (+ 1 1))») | Pack 1 and the expression adding 1 to 1. | The addition is one syntactic operand. It evaluates after expansion, giving `(1 2)`.
+(define d (pack «a b c»)) | Supply the three earlier names in order. | Repetition does not flatten the resulting lists. The outer list is `(() (3) (1 2))`.
+!1 | . | A dot would need a tail datum. Repetition requires the ellipsis token.
+= (equal? d '(() (3) (1 2)))
+
+@@ Literal identifiers | syntax literal · auxiliary keyword · fallback pattern · rule order · wildcard
+(define-syntax flag↵  (syntax-rules «(on)»↵    ((_ on) #t)↵    ((_ x) #f))) | Make on a literal identifier in the patterns. | Without the literal list, `on` would be a variable matching any operand. Now only a matching identifier selects the first rule.
+(define a «(flag on)») | Use the recognized marker. | The macro consumes `on` as syntax. No run-time binding of that name is needed.
+(define b «(flag off)») | Use the unrecognized marker off. | The first pattern fails. The second matches `off` but leaves it out of the template, so its value is never requested.
+(define c (flag «'on»)) | Supply a quoted symbol instead of a bare identifier. | The operand is now a quote form. It does not match the literal identifier, so `c` is `#f`.
+(define d (flag «(+ 1 2)»)) | Supply an addition as the fallback operand. | The catch-all pattern sees one expression. Since its template is just `#f`, the addition disappears.
+!2 | (flag) | Both patterns require an operand. Neither matches the empty call.
+= (and a (not b) (not c) (not d))
+
+@@ Hygiene and single evaluation | hygiene · temporary binding · capture avoidance · once-only evaluation · introduced name
+(define-syntax twice↵  (syntax-rules ()↵    ((_ e) («let» ((t e)) (+ t t))))) | Bind the operand once before reading it twice. | The expression `e` appears only in the initializer. Using `(+ e e)` directly would run an effectful operand twice.
+(define t «9») | Give the caller a t of its own. | The caller and template use the same spelling. Hygienic expansion keeps the introduced temporary separate.
+(define n «0») | Start a count of evaluations at zero. | The next operand increments this location as evidence of how often it runs.
+(define a (twice «(begin (set! n (+ n 1)) t)»)) | Increment n once and supply the caller's t. | The initializer increments `n` to `1`, then reads `9`. The generated body adds its private value to itself, giving `18`.
+(define b «(list t n)») | Observe the original t and the evaluation count together. | The caller's `t` is still `9`. The observed list `(9 1)` distinguishes binding once from repeating the expression.
+!4 | t n | The transformer expects one expression. Wrap a sequence in begin to keep it a single operand.
+= (and (= a 18) (equal? b '(9 1)))
+
+@@ Local transformers | let-syntax · letrec-syntax · local macro · recursive transformer · expansion step
+(define a↵  («let-syntax» ((one (syntax-rules ()↵                      ((_) 1))))↵    (one))) | Introduce one as a local, nonrecursive macro. | The transformer binding is visible in the body. `(one)` expands to `1` there and is unavailable afterward.
+(define b↵  («letrec-syntax»↵    ((count (syntax-rules ()↵              ((_) 0)↵              ((_ x y ...) (+ 1 (count y ...))))))↵    (count a b c))) | Let count refer to itself during expansion. | Each rewrite drops one operand. Three expansions reach `(count)`, giving three additions of `1` to `0`. The names need no values.
+(define c «(+ a b)») | Add the two macro results. | The expansions already produced ordinary numbers. This sum is `1 + 3`, or `4`.
+(define d «'(one)») | Preserve the local call's spelling as data. | The transformer is out of scope, but a quoted list needs no macro binding.
+(define e («car» d)) | Extract the name from the quoted form. | The result is the symbol `one`, not its former expansion `1`.
+!4 | (one) | The let-syntax binding ended with its body. An unquoted call here has no operator binding.
+= (and (= c 4) (eq? e 'one))
+
+@@ Conditional expansion | cond-expand · feature identifier · chicken-6 · feature conjunction · feature negation
+(define a («cond-expand» (chicken 'yes) (else 'no))) | Choose by implementation feature. | The expander checks the feature name itself, not a variable. CHICKEN selects the quoted symbol `yes`.
+(define b (cond-expand («chicken-6» 6) (else 0))) | Select major version six by feature name. | On the target release the first clause contributes the literal `6`. No version string comparison runs.
+(define c↵  (cond-expand ((«and» chicken r7rs) 1) (else 0))) | Require both CHICKEN and R7RS features. | The compound requirement succeeds only if both names are present. Here the selected expression is `1`.
+(define d↵  (cond-expand ((«or» chicken other) 1) (else 0))) | Accept either chicken or other. | A single present feature suffices. Unknown feature names fail the test without raising an unbound-variable error.
+(define e↵  (cond-expand ((«not» other) 1) (else 0))) | Select 1 when other is absent. | The compound feature test is inverted at expansion time. The unselected branch contributes no code.
+= (and (eq? a 'yes) (= b 6) (= c d e 1))

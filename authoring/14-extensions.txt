@@ -1,0 +1,51 @@
+CHICKEN shorthand
+@@ Partial calls | cut · <> · <...> · SRFI 26 · argument slot
+(define add3 («cut» + <> 3)) | Make a procedure with one open slot before 3. | Each `<>` stands for one future argument. This behaves like `(lambda (x) (+ x 3))`.
+(define a «(add3 7)») | Fill the open slot with 7. | Substitution gives `(+ 7 3)`, so `a` holds `10`.
+(define sub (cut - «<> <>»)) | Give subtraction two distinct argument slots. | The placeholders correspond to separate parameters, from left to right. They do not duplicate one value.
+(define b «(sub 8 3)») | Fill the two slots with 8 and 3. | The expanded call subtracts `3` from `8`. Reversing the supplied values would negate the difference.
+(define pack (cut list 'x «<...>»)) | Gather all remaining arguments after a fixed symbol. | The final rest placeholder spreads any remaining inputs. `(pack 1 2)` yields `(x 1 2)`.
+!2 | (add3 7 3) | The fixed 3 is already present. Only the single open slot takes an argument.
+= (and (= a 10) (= b 5) (equal? (pack 1 2) '(x 1 2)))
+
+@@ Capture now or read later | cute · deferred operand · eager operand · slot syntax · partial application
+(define k «2») | Give k its initial value of 2. | Two procedures below use a fixed operand expression containing `k`. The time at which they evaluate it differs.
+(define f («cut» + k <>)) | Read the nonslot operand at call time. | In this expansion `k` stays inside the generated lambda. A later reassignment changes what `f` reads.
+(define g («cute» + k <>)) | Evaluate the nonslot operand when building the procedure. | The extra `e` selects early evaluation. The value `2` is saved before any later assignment.
+(«set!» k 9) | Change the existing k to 9. | The location read by `f` changes. The value already saved for `g` remains `2`.
+(define r (list «(f 1) (g 1)»)) | Call f and g with 1 in that order in the result list. | The first element is `9 + 1`; the second is `2 + 1`. The list is `(10 3)` regardless of argument evaluation order.
+!5 | (f) (g 1) | f still has one open argument slot. It cannot be called with zero arguments.
+= (equal? r '(10 3))
+
+@@ Bind and branch | assq · and-let* · successful binding · short-circuit binding · test clause
+(define xs «'((a . 4) (b . 7))») | Quote an association list for a and b. | Each entry is one pair. A lookup can return that pair or `#f`, which makes a useful branch test.
+(define a↵  (cond ((assq 'a xs) «=>» cdr) (else 0))) | Send the successful lookup to the tail selector. | The lookup returns `(a . 4)`. The receiver reads its second slot, giving `4` without repeating the search.
+(define b↵  (cond ((assq «'z» xs) => cdr) (else 0))) | Look for the missing symbol z. | The lookup yields `#f`. Only the alternative `0` runs, so no pair operation is attempted on false.
+(define c↵  («and-let*» ((p (assq 'b xs)) (v (cdr p)))↵    (+ v 1))) | Bind p then v while each step succeeds. | A successful lookup permits the next binding to read `p`. The value `7` reaches the addition, giving `8`.
+(define d↵  (and-let* ((p (assq 'z xs)) «((pair? p))»)↵    (cdr p))) | Add a test-only clause requiring a pair. | The double parentheses enclose one test expression in a clause. Failure of the earlier lookup already stops the form at `#f`.
+= (and (= a 4) (= b 0) (= c 8) (not d))
+
+@@ Optional list elements | optional · let-optionals · default expression · rest list parsing · optional tail
+(define (pick . xs) («optional» xs 7)) | Accept a single optional element with default 7. | CHICKEN inspects the rest list. An empty list selects the default; a supplied element becomes the result.
+(define a «(pick)») | Call pick with nothing supplied. | The dotted header collects `()`, so the default `7` is used.
+(define b «(pick #f)») | Pass a single false argument. | The list `(#f)` has one element. The supplied `#f` is distinct from omission.
+(define (coords . xs)↵  («let-optionals» xs ((x 0) (y 1)) (list x y))) | Destructure optional coordinates with separate defaults. | The first available argument supplies `x`. A missing second argument uses `1` for `y`.
+(define c «(coords 5)») | Provide only the first coordinate, 5. | The resulting list is `(5 1)`. With two supplied arguments neither default is needed.
+= (and (= a 7) (not b) (equal? c '(5 1)))
+
+@@ Multiple assignment | set!-values · swap values · receive formals · value producer · parallel update
+(define x «2») | Start x at two. | The exchange below needs two existing locations. Define them before using the multiple-assignment form.
+(define y «5») | Start y at five. | At this point the ordered pair of contents is `(2 5)`.
+(«set!-values» (x y) (values y x)) | Exchange x and y in one assignment. | The producer reads both old values before either destination is changed. The new contents are `(5 2)`.
+(define a «(list x y)») | Save the exchanged values in a new list. | The new pair of numbers remains accessible after the next update. Later assignments change the variables, not this list.
+(set!-values (x y) «(floor/ 11 4)») | Supply the quotient and remainder of 11 by 4. | One producer supplies two results: `x` gets `2`, and `y` gets `3`. The earlier list still contains `(5 2)`.
+!3 | set! | Ordinary assignment sees (x y) as a getter call. The two destinations need the multiple-value form.
+= (and (equal? a '(5 2)) (= x 2) (= y 3))
+
+@@ Checking assumptions | assert · boolean assertion · checked result · condition failure · invariant
+(define xs «'(1 2 3)») | Supply the three integers 1 through 3 as data. | Assertions below inspect this binding. A successful check lets evaluation continue to the next form.
+(«assert» (pair? xs)) | Require a nonempty pair before accessing its head. | A false test signals failure. Testing the list directly would miss an empty list because `()` counts as true.
+(define n («length» xs)) | Count the items after the first check. | The result is `3`. This number can be compared directly, unlike a list of the same length.
+(assert («=» n 3)) | Check the count numerically against 3. | The inner test evaluates first. This sheet passes because three pair steps reach the end.
+(assert («equal?» (cdr xs) '(2 3))) | Check the tail structurally against two numbers. | This is the check used in Results. The left expression produces a list; the quoted expression on the right supplies its expected contents.
+!3 | string-length | A list requires the list-length operation. string-length accepts a string.

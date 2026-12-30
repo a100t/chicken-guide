@@ -1,0 +1,248 @@
+@@ 1 | A one-argument procedure
+> Calling `(square -3)` binds `x` to `-3` at both occurrences. Their product is positive.
+Define square of x. Multiply x by itself on the second line.
+(define (square x)
+  (* x x))
+==
+(assert (= (square -3) 9))
+(assert (= (square 0) 0))
+
+@@ 8 | Sequential locals
+> `d` uses the newly bound `y`. On input `2`, `y` is `3`, `d` is `6` and the body adds `3` once more.
+Define triple-next of x. In one let* line bind y to x plus 1 and d to y times 2. Return d plus y.
+(define (triple-next x)
+  (let* ((y (+ x 1)) (d (* y 2)))
+    (+ d y)))
+==
+(assert (= (triple-next 2) 9))
+(assert (= (triple-next -1) 0))
+
+@@ 14 | Guard a division
+> Only the chosen operand runs. At zero the function returns `#f` without dividing.
+Define inv of n. Use one if expression: test zero?, return false there and divide 1 by n otherwise.
+(define (inv n)
+  (if (zero? n) #f (/ 1 n)))
+==
+(assert (not (inv 0)))
+(assert (= (inv 4) 1/4))
+
+@@ 16 | Three sign clauses
+> The first two predicates exclude negative and positive inputs. Only zero reaches the fallback.
+Define sign of x with cond. Put negative? and positive? clauses on separate lines, returning -1 and 1. Finish with else returning 0.
+(define (sign x)
+  (cond
+    ((negative? x) -1)
+    ((positive? x) 1)
+    (else 0)))
+==
+(assert (= (sign -2) -1))
+(assert (= (sign 7) 1))
+(assert (= (sign 0) 0))
+
+@@ 17 | Literal alternatives
+> The first datum list accepts either direction. No quoted list is needed in a case clause.
+Define axis of k. Use case on k with clauses grouping e w for symbol x, n s for symbol y, and else for false.
+(define (axis k)
+  (case k
+    ((e w) 'x)
+    ((n s) 'y)
+    (else #f)))
+==
+(assert (eq? (axis 'w) 'x))
+(assert (eq? (axis 's) 'y))
+(assert (not (axis 'z)))
+
+@@ 20 | Gather and spread
+> The dotted name receives a proper list. Spreading an empty list into addition gives the empty sum, `0`.
+Define sum with only rest parameter xs in a dotted header. Apply + to xs.
+(define (sum . xs)
+  (apply + xs))
+==
+(assert (= (sum) 0))
+(assert (= (sum 2 3 4) 9))
+
+@@ 21 | A default step
+> Omitting `k` adds one. Passing zero explicitly replaces the default, leaving `x` unchanged.
+Define advance of x with optional k defaulting to 1. Add x and k.
+(define (advance x #!optional (k 1))
+  (+ x k))
+==
+(assert (= (advance 6) 7))
+(assert (= (advance 6 0) 6))
+
+@@ 22 | A named factor
+> The call labels its argument `by:`. The body uses the local identifier `by` without a colon.
+Define scale of n with keyword by defaulting to 2. Return n times by.
+(define (scale n #!key (by 2))
+  (* n by))
+==
+(assert (= (scale 3) 6))
+(assert (= (scale 3 by: 4) 12))
+
+@@ 26 | Safe first slot
+> The pair test runs before the selector. An empty list has no first slot and takes the fallback.
+Define first-or of xs and alt. Use if and pair? to choose the car of xs or alt.
+(define (first-or xs alt)
+  (if (pair? xs) (car xs) alt))
+==
+(assert (= (first-or '() 8) 8))
+(assert (= (first-or '(4 5) 8) 4))
+
+@@ 29 | Splice a tail
+> The comma inserts one label. Comma-at distributes the elements of `xs`, including none for the empty list.
+Define tag of k and xs. Use a quasiquoted list with k unquoted first and xs spliced after it.
+(define (tag k xs)
+  `(,k ,@xs))
+==
+(assert (equal? (tag 'a '(1 2)) '(a 1 2)))
+(assert (equal? (tag 'b '()) '(b)))
+
+@@ 30 | Replace a head
+> The write changes an existing pair. The final read returns that pair, so both the result and the caller see the change.
+Define replace! of p and x. Write x into the first slot of p. Return p on the last line.
+(define (replace! p x)
+  (set-car! p x)
+  p)
+==
+(define q (list 1 2))
+(assert (eq? q (replace! q 7)))
+(assert (equal? q '(7 2)))
+
+@@ 31 | Count in tail position
+> Each call removes one pair and increases `n`. At the terminator `n` counts exactly the pairs consumed.
+Define count of xs. Name a loop with ys initially xs and n initially 0. Use if with null? to return n, else recur on the tail and n plus 1.
+(define (count xs)
+  (let loop ((ys xs) (n 0))
+    (if (null? ys)
+      n
+      (loop (cdr ys) (+ n 1)))))
+==
+(assert (= (count '()) 0))
+(assert (= (count '(a b c)) 3))
+
+@@ 32 | Recursive product
+> The empty product is `1`. Each returning call multiplies one additional head into that identity.
+Define product of xs. Test null? with if. Put 1 on its own line, then multiply the car by the recursive product of the cdr.
+(define (product xs)
+  (if (null? xs)
+    1
+    (* (car xs) (product (cdr xs)))))
+==
+(assert (= (product '()) 1))
+(assert (= (product '(2 3 4)) 24))
+
+@@ 34 | Transform every element
+> The lambda receives one item per call. The surrounding map places the products into a fresh list in input order.
+Define squares of xs. Map an anonymous procedure of x multiplying x by itself over xs, all on the second line.
+(define (squares xs)
+  (map (lambda (x) (* x x)) xs))
+==
+(assert (equal? (squares '(-2 3)) '(4 9)))
+(assert (null? (squares '())))
+
+@@ 37 | A procedure factory
+> The outer call binds `k` once. The returned lambda can multiply several different inputs by that same value.
+Define times of k. Return a one-line lambda taking x to k times x.
+(define (times k)
+  (lambda (x) (* k x)))
+==
+(define triple (times 3))
+(assert (= (triple 4) 12))
+(assert (= (triple 0) 0))
+
+@@ 38 | Retain one location
+> A call to `make-next` allocates `n`. Repeated calls of the returned procedure update the same binding.
+Define make-next with no arguments. Bind n to 0 with let. Return a no-argument lambda. Increment n with set!, then read n on its own line.
+(define (make-next)
+  (let ((n 0))
+    (lambda ()
+      (set! n (+ n 1))
+      n)))
+==
+(define f (make-next))
+(assert (= (f) 1))
+(assert (= (f) 2))
+(assert (= ((make-next)) 1))
+
+@@ 39 | Return two values
+> The consumer receives two arguments. No pair has to be constructed or taken apart.
+Define split of n. Return two values: n and n plus 1.
+(define (split n)
+  (values n (+ n 1)))
+==
+(define-values (a b) (split 7))
+(assert (and (= a 7) (= b 8)))
+
+@@ 41 | Receive a quotient
+> Floor division returns a quotient and a residue. Multiplying the quotient by three and adding the residue recovers even a negative input.
+Define rebuild of n. Use receive with q and r from floor/ of n by 3. Return the sum of q times 3 and r.
+(define (rebuild n)
+  (receive (q r) (floor/ n 3)
+    (+ (* q 3) r)))
+==
+(assert (= (rebuild 11) 11))
+(assert (= (rebuild -7) -7))
+
+@@ 48 | Parse with a fallback
+> A failed conversion yields `#f`. A successful zero counts as true and survives the fallback.
+Define parse of s. Use or on string->number of s and the fallback -1.
+(define (parse s)
+  (or (string->number s) -1))
+==
+(assert (= (parse "0") 0))
+(assert (= (parse "no") -1))
+
+@@ 50 | Copy then edit
+> Copying before writing protects the original literal. Return the changed copy rather than the result of assignment.
+Define initial of s and c. Bind t to a copy of s with let. Set position 0 of t to c. Return t.
+(define (initial s c)
+  (let ((t (string-copy s)))
+    (string-set! t 0 c)
+    t))
+==
+(define s "cat")
+(assert (string=? (initial s #\b) "bat"))
+(assert (string=? s "cat"))
+
+@@ 59 | Recover from a raise
+> The raised object becomes the value of `e`. Here the catch-all clause returns the object itself.
+Define catch-it of x. Guard a raise of x with variable e and an else clause returning e. Put the raise on its own line.
+(define (catch-it x)
+  (guard (e (else e))
+    (raise x)))
+==
+(assert (eq? (catch-it 'stop) 'stop))
+
+@@ 61 | A writable field
+> The constructor takes one value. The accessor reads it and the writer can replace it on the same record.
+Define record type box. On line two give constructor box-of with field v and predicate box?. On line three declare v with reader unbox and writer put!.
+(define-record-type box
+  (box-of v) box?
+  (v unbox put!))
+==
+(define p (box-of 2))
+(assert (box? p))
+(put! p 9)
+(assert (= (unbox p) 9))
+
+@@ 67 | One macro rule
+> The pattern receives syntax in `x`. Substituting the entire addition into a multiplication produces twice its result.
+Define syntax double with syntax-rules and no literals. Match underscore and x; expand to 2 times x.
+(define-syntax double
+  (syntax-rules ()
+    ((_ x) (* 2 x))))
+==
+(assert (= (double (+ 2 3)) 10))
+
+@@ 70 | Evaluate only once
+> The operand occurs once in the expansion. Both additions read the temporary, leaving the counter at one.
+Define syntax twice using syntax-rules with no literals. Match underscore and e. On the next line bind t to e with let and add t to itself.
+(define-syntax twice
+  (syntax-rules ()
+    ((_ e)
+      (let ((t e)) (+ t t)))))
+==
+(define n 0)
+(define x (twice (begin (set! n (+ n 1)) 7)))
+(assert (= n 1))
+(assert (= x 14))

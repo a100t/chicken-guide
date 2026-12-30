@@ -1,0 +1,42 @@
+Bytes & homogeneous vectors
+@@ Allocating bytes | make-bytevector · bytevector? · bytevector-copy · bytevector-append · bytevector-copy! | (scheme base)
+make-bytevector 3 65 | #u8(65 65 65) | Allocate three copies of byte 65. | The first argument sets the length. The second supplies each byte's initial value.
+bytevector? a | #t | Check the buffer type. | A general vector of integers would have similar printed contents but a different type.
+bytevector-copy a 1 3 | #u8(65 65) | Copy the last two bytes. | The start index is included, the upper bound excluded. The result owns separate storage.
+bytevector-append c #u8(66) | #u8(65 65 66) | Append a final byte through a one-byte buffer. | Each operand must itself be a bytevector. The last element becomes `66`.
+:a («bytevector-copy!» a 0 d 1 3) | #u8(65 66 65) | Copy d's last two bytes to the start of a. | Destination and offset precede the source range. The third byte of `a` is outside the write.
+
+@@ Encoding boundaries | UTF-8 · bytevector-u8-ref · bytevector-u8-set! · utf8->string · string->utf8 | (scheme base)
+string->utf8 "ABC" | #u8(65 66 67) | Encode the three ASCII letters. | These code points each take one byte. A longer character could occupy several positions.
+bytevector-u8-ref a 1 | 66 | Read the middle byte. | The returned integer is the code for uppercase B. It is not a character object.
+:a («bytevector-u8-set!» a 1 90) | #u8(65 90 67) | Replace the middle byte by 90. | The replacement is the one-byte encoding of uppercase Z. The other two positions stay put.
+utf8->string a | "AZC" | Decode the entire changed buffer. | This turns the numeric data back into text. The modified position now reads `Z`.
+string->utf8 (substring d 1 2) | #u8(90) | Encode just the middle character of d. | Extract position `1` as a string before encoding. Only one ASCII byte is produced.
+
+@@ Unsigned 8-bit slots | u8vector · u8vector? · u8vector-ref · u8vector-set! · u8vector->list | srfi-4
+(define a («u8vector» 0 255)) | Allocate slots at the two unsigned byte limits. | A homogeneous vector stores one numerical kind. Unsigned eight-bit elements range from `0` to `255`. | (u8vector-length a) | 2
+u8vector? a | #t | Test the unsigned eight-bit vector type. | The prefix supplies both signedness and element width.
+u8vector-ref a 1 | 255 | Fetch the second byte. | Slot one holds the largest unsigned byte, which reads back as the positive integer `255`.
+(«u8vector-set!» a 0 7) | Store 7 at position zero. | A mutation is checked by reading the slot after the call. | (u8vector-ref a 0) | 7
+u8vector->list a | '(7 255) | Return the byte elements as a list. | The numerical values keep their order. The new result uses ordinary list pairs.
+
+@@ Signed 8-bit slots | make-s8vector · s8vector-length · s8vector-set! · s8vector-ref · s8vector->list | srfi-4
+(define a («make-s8vector» 3 -1)) | Allocate three signed slots initialized to -1. | A signed eight-bit element accommodates `-1`. The unsigned constructor uses a different range. | (s8vector-ref a 0) | -1
+s8vector-length a | 3 | Count the signed elements. | Length counts elements, independent of their values.
+(«s8vector-set!» a 1 -12) | Write negative twelve into the middle slot. | The index is zero-based. Only position `1` changes. | (s8vector-ref a 1) | -12
+s8vector-ref a 2 | -1 | Read the final untouched slot. | The last index is one less than the length. That slot retains the original fill value.
+s8vector->list a | '(-1 -12 -1) | Convert the signed vector to a list. | Each small signed value becomes a Scheme integer in the same position.
+
+@@ Wider integer elements | list->u16vector · u16vector-ref · u16vector-set! · u16vector-length · u16vector->list | srfi-4
+(define a («list->u16vector» '(256 1024))) | Convert two integers that exceed a single byte. | The `u16` family stores unsigned sixteen-bit values. Both fit even though neither fits an unsigned byte. | (u16vector? a) | #t
+u16vector-length a | 2 | Count the sixteen-bit elements. | The result counts two elements, not their total size in bytes.
+u16vector-ref a 1 | 1024 | Fetch the second element. | The index counts whole elements. There is no need to multiply the position by two.
+(«u16vector-set!» a 0 500) | Store 500 in the first slot. | This updates one sixteen-bit value while leaving the next element alone. | (u16vector-ref a 0) | 500
+u16vector->list a | '(500 1024) | Read the complete updated sequence as a list. | The conversion follows element order. Machine byte order is irrelevant here.
+
+@@ Floating-point elements | f64vector · f64vector? · f64vector-length · f64vector-ref · f64vector-set! | srfi-4
+(define a («f64vector» 0.5 1.25)) | Construct a double-precision vector. | Both inputs are exactly representable binary fractions. The vector stores two floating-point elements. | (f64vector? a) | #t
+f64vector-length a | 2 | Count the floating-point slots. | The `64` describes each element's bit width, not the number of positions.
+f64vector-ref a 1 | 1.25 | Fetch the second double. | A slot read yields a Scheme floating-point value. This one equals five quarters.
+(«f64vector-set!» a 0 2.5) | Write two and a half into slot zero. | The earlier second element is untouched. Verify the write by reading the first slot. | (f64vector-ref a 0) | 2.5
+f64vector->list a | '(2.5 1.25) | Copy the floating values to a list. | The two decimal literals in the check preserve inexactness, matching the stored element type.

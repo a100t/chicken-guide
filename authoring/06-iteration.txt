@@ -1,0 +1,53 @@
+Recursion & traversal
+@@ Named let | named let · loop name · iteration state · tail call · accumulator
+(define xs «'(2 3 4)») | Supply three numbers beginning at 2. | Each iteration below consumes one pair or one count. The initial state belongs in the binding list.
+(define n↵  (let «loop» ((ys xs) (k 0))↵    (if (null? ys) k↵        (loop (cdr ys) (+ k 1))))) | Name the local counting procedure loop. | A name between `let` and its bindings turns the body into a procedure. Its first call receives `xs` and `0`; its last sees `()` and `3`.
+(define s↵  (let go ((ys xs) «(acc 0)»)↵    (if (null? ys) acc↵        (go (cdr ys) (+ acc (car ys)))))) | Start the sum accumulator acc at zero. | The successive sums are `0`, `2`, `5`, `9`. The recursive call returns directly, with no pending addition.
+(define r↵  (let go ((ys xs) (out '()))↵    (if (null? ys) out↵        (go (cdr ys) «(cons (car ys) out)»)))) | Push each head onto the output in reverse order. | Prepending `2`, then `3`, then `4` leaves `(4 3 2)`. The final accumulator is already the desired result.
+(define z↵  (let go ((i n))↵    (if (= i 0) 'done «(go (- i 1))»))) | Count down with a tail call to go. | Each call has the same continuation as its caller. Scheme can run arbitrarily many such steps without accumulating return frames.
+!5 | (go) | The name go denotes a procedure with one parameter, i. Supply the next count.
+= (and (= n 3) (= s 9) (equal? r '(4 3 2)) (eq? z 'done))
+
+@@ Recursion and return | recursive call · pending work · tail position · structural recursion · base case
+(define (sum xs)↵  (if («null?» xs) 0↵      (+ (car xs) (sum (cdr xs))))) | Detect the end of the list before reading a head. | Empty input contributes `0`. For `(2 3)` the pending calls add `3` to zero, then `2` to that result.
+(define a «(sum '(2 3))») | Sum the quoted pair of numbers 2 and 3. | The first addition cannot finish until the recursive sum returns. That call is inside an operand, outside tail position.
+(define (walk xs n)↵  (if (null? xs) «n»↵      (walk (cdr xs) (+ n (car xs))))) | Return the accumulated n at the terminator. | The addition runs before the next call. With no elements left the accumulated value already contains the complete sum.
+(define b (walk '(2 3) «0»)) | Seed the tail-recursive sum with its identity. | The second argument changes from `0` to `2` to `5`. No caller needs to finish a sum afterward.
+(define c (walk «'()» 7)) | Supply empty input and a seed of 7. | The first test succeeds immediately. A nonzero starting value survives the base case.
+!1 | zero? | The input to sum is a list. A numerical zero test cannot inspect its terminator.
+= (and (= a b 5) (= c 7))
+
+@@ Iteration with do | do · step expression · termination clause · simultaneous update · loop result
+(define n «4») | Set the stopping count to four. | The following loops start at zero and test before running the body. Count `4` is the stopping state.
+(define a↵  («do» ((i 0 (+ i 1)))↵      ((= i n) i))) | Iterate with an initializer and a step for i. | Each variable specification contains a name, start value and optional next value. The result clause returns the terminating `i`.
+(define b↵  (do ((i 0 (+ i 1))↵       «(s 0 (+ s i))»)↵      ((= i n) s))) | Add a running sum s of the old indices. | Steps use the old bindings together. The sum takes `0`, `1`, `2`, `3`, so the result is `6`.
+(define c↵  (do ((x 1 y) (y 2 x) (i 0 (+ i 1)))↵      «((= i 1) (list x y))»)) | Stop after one exchange and return x and y as a list. | Each new value sees the other variable before either update. The pair of values is `(2 1)`.
+(define d↵  (do ((i n (- i 1)))↵      ((«zero?» i) 'done))) | Stop the countdown exactly at zero. | The termination test runs at `4`, `3`, `2`, `1`, `0`. Only the final test evaluates the result expression.
+= (and (= a 4) (= b 6) (equal? c '(2 1)) (eq? d 'done))
+
+@@ Mapping over lists | map · two-list map · element function · parallel traversal · ordered results
+(define xs «'(-2 0 3)») | Quote negative two, zero and three. | Mapping visits elements, not indices. The returned list retains input position order.
+(define a («map» abs xs)) | Take the magnitude of each item. | The procedure is passed by name. The new list is `(2 0 3)`; `xs` still starts with `-2`.
+(define b (map «(lambda (n) (+ n 1))» xs)) | Supply an anonymous increment of n. | One argument is bound for each input element. Adding one gives `(-1 1 4)`.
+(define c (map «+» xs a)) | Add corresponding items of the two lists. | The first call uses `-2` and `2` together. The three sums are `(0 0 6)`.
+(define d (map «cons» xs a)) | Pair corresponding items instead of adding. | Two input lists supply two arguments per call. The first resulting pair is `(-2 . 2)`. Avoid relying on the order of side effects in `map`.
+!2 | (abs) | Calling abs with no argument fails before map can receive a procedure.
+= (and (equal? b '(-1 1 4)) (equal? c '(0 0 6)) (equal? (car d) '(-2 . 2)))
+
+@@ Walking for effects | for-each · traversal order · running total · reverse · side effect
+(define xs «'(2 4 6)») | Quote the first three positive even numbers. | The order matters because each visit will modify shared state.
+(define s «0») | Start the running total s at zero. | Each callback will read the current value, then write the new sum into this location.
+(«for-each» (lambda (x) (set! s (+ s x))) xs) | Visit each x in order for its effect. | The total moves from `0` through `2`, `6`, `12`. Read `s` after the traversal; the call itself has no useful result list.
+(define out «'()») | Start with an empty output list. | Each `cons` below allocates a fresh pair. The empty list is just the initial tail.
+(for-each↵  (lambda (x) (set! out «(cons x out)»)) xs) | Push x on the front of out. | Visits occur in input order, but prepending reverses their positions. `(reverse out)` restores `(2 4 6)`.
+!3 | apply | Spreading xs would pass three arguments to a one-argument lambda in a single call.
+= (and (= s 12) (equal? out '(6 4 2)))
+
+@@ Search with an exit | call/cc · continuation · early exit · call-with-current-continuation · escape procedure
+(define xs «'(3 -2 5)») | Place a negative number between 3 and 5. | A search can stop at the middle item. The final positive value will never be examined after a match.
+(define (first-neg ys)↵  («call/cc»↵    (lambda (exit)↵      (for-each (lambda (n)↵                  (when (< n 0) (exit n))) ys)↵      #f))) | Capture an escape from the search with the short name. | Calling `exit` sends its argument directly to the caller of `call/cc`. If no call escapes, the body reaches `#f`.
+(define a «(first-neg xs)») | Find the first negative member of xs. | The call `(exit -2)` bypasses both the later visit and the fallback. The definition receives `-2`.
+(define b (first-neg «'(1 2)»)) | Search a list containing only 1 and 2. | Neither visit calls the continuation. The lambda completes normally, yielding `#f`.
+(define c↵  («call-with-current-continuation»↵    (lambda (k) (+ 1 (k 8))))) | Spell the long name of the continuation operation. | Invoking `k` replaces the pending addition with a return to the capture point. The answer is `8`, not `9`.
+!5 | call-with-values | The values protocol requires two procedures. Here the receiver expects one escape continuation.
+= (and (= a -2) (not b) (= c 8))

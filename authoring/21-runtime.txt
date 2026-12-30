@@ -1,0 +1,44 @@
+Ports, conditions & evaluation
+@@ Input scoped to a call | with-input-from-string · call-with-input-string · current-input-port · input-port? · port? | (chicken port) (scheme read)
+with-input-from-string "42" read | 42 | Run read with temporary text as current input. | The reader is passed as a zero-argument procedure. It reads a number from the temporary current port.
+call-with-input-string "7" read | 7 | Pass a string port to read explicitly. | This variant supplies one argument, the opened port. The same reader accepts either calling convention.
+call-with-input-string "x" peek-char | #\x | Pass a fresh input port to the character preview. | The preview returns a character. The explicit port is used only within the call.
+input-port? (current-input-port) | #t | Check the restored current input port. | The zero-argument call retrieves the port. Without parentheses the predicate would receive a procedure.
+port? a | #f | Check whether the first result itself is a port. | The wrapper returned the reader's number. It did not return the temporary input object.
+!2 | with-input-from-port | This variant expects an existing port. The supplied argument is still a string.
+
+@@ Capturing printed output | with-output-to-string · call-with-output-string · current-output-port · output-port? · write capture | (chicken port) (scheme write)
+with-output-to-string (lambda () (display 7)) | "7" | Capture a zero-argument display of 7. | The call supplies a temporary current output port. The number becomes one character of text.
+call-with-output-string (lambda (p) (write 8 p)) | "8" | Capture a write using an explicit port p. | The receiver gets the port as an argument. Its output determines the returned string.
+with-output-to-string (lambda () (write a)) | "\"7\"" | Capture the readable representation of a. | The value of `a` is already a string, so `write` includes the enclosing quotes.
+output-port? (current-output-port) | #t | Recognize the restored current output port. | The wrapper's temporary destination does not stay installed after it returns.
+string-append a b | "78" | Concatenate the two captured numbers as text. | The output buffers produced strings. Joining them gives the digits in sequence, not their sum.
+
+@@ Constructing conditions | make-property-condition · condition? · condition-predicate · condition-property-accessor · condition kind | (chicken condition)
+(define err («make-property-condition» 'bad 'n 4)) | Build a condition of kind bad with property n equal to 4. | The kind comes first. The remaining arguments alternate property names and their values. | (condition? err) | #t
+condition? 'bad | #f | Test the bare symbol for condition type. | The symbol labels a kind. It does not itself carry the property collection.
+(define bad? («condition-predicate» 'bad)) | Make a tester for the bad kind. | The result is a procedure to call on a condition object. | (bad? err) | #t
+(define get-n↵  («condition-property-accessor» 'bad 'n)) | Make a reader for property n under bad. | Apply the resulting reader to `err` to retrieve the original number. | (get-n err) | 4
+(define other? («condition-predicate» 'other)) | Build a separate tester for other. | Having property `n` does not imply any other kind. The second predicate fails on `err`. | (other? err) | #f
+
+@@ Composite conditions | make-composite-condition · condition accessor · property key · kind test · exception object | (chicken condition)
+(define x («make-property-condition» 'left 'v 1)) | Attach v equal to 1 under left. | The kind scopes the property name, allowing another component to have its own `v`. | ((condition-predicate 'left) x) | #t
+(define y («make-property-condition» 'right 'v 2)) | Attach v equal to 2 under right. | The second component is independent. Its kind is `right`. | ((condition-predicate 'right) y) | #t
+(define z («make-composite-condition» x y)) | Combine both components into one condition. | Kind tests still find the constituent conditions. The left and right values remain distinct. | ((condition-predicate 'left) z) | #t
+(define d↵  ((«condition-property-accessor» 'left 'v) z)) | Read v from the left component. | The inner call selects the kind and key. Applying it to `z` retrieves `1`. | d | 1
+(define e↵  ((condition-property-accessor «'right» 'v) z)) | Retrieve v using the other component name. | The property name stays the same. The changed kind selects the second component's value. | e | 2
+
+@@ Evaluating quoted data | environment · eval · quoted expression · evaluation environment · scheme eval | (scheme eval)
+(define env («environment» '(scheme base))) | Create an evaluation environment from one library name. | The library specification is data here. Quoting keeps it from being treated as a call. | (eval '(+ 1 2) env) | 3
+eval '(* 3 4) env | 12 | Evaluate a fixed, quoted multiplication in env. | The outer quote preserves the form until `eval` interprets it with the bindings in `env`.
+list '+ b 1 | '(+ 12 1) | Assemble an addition as data using b. | Only the operator name is quoted. The numeric value of `b` becomes a literal in the resulting list.
+eval c env | 13 | Evaluate the assembled form in env. | The list already contains `12`. This evaluation does not need a binding named `b` in the target environment.
+eval ''x env | 'x | Evaluate a doubly quoted symbol in env. | The first quote supplies `(quote x)` to `eval`. Evaluating that form yields the symbol `x`.
+!3 | + | The first argument is a symbol naming an operator, not a number for immediate addition.
+
+@@ Features and runtime identity | features · chicken-6.1 · r7rs · feature list · cond-expand check | (scheme base)
+(define fs («features»)) | Get the active feature identifiers. | Feature order depends on the build. Test membership rather than predicting the entire list. | (list? fs) | #t
+(define b (and («memq» 'chicken fs) #t)) | Look for the CHICKEN feature by symbol identity. | A hit returns a suffix. The last operand of `and` turns that success into exactly `#t`. | b | #t
+(define c (and (memq «'r7rs» fs) #t)) | Look for the R7RS feature. | The report identifier is a symbol in this runtime list. It appears unquoted in a `cond-expand` clause. | c | #t
+(define d (and (memq «'chicken-6» fs) #t)) | Test for the CHICKEN major version. | The identifier names the major line, independent of patch level. | d | #t
+(define e (and (memq «'chicken-6.1» fs) #t)) | Test the target major and minor release. | The dot is part of a single feature name. This particular check targets CHICKEN 6.1. | e | #t

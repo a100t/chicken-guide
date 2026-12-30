@@ -1,0 +1,54 @@
+Imports & modules
+@@ Selecting names | import · only · import set · scheme char · scheme cxr
+(import («only» (scheme char) digit-value)) | Import just digit-value from the character library. | The library name stays together inside its parentheses. `only` limits this import to the names following it.
+(define n («digit-value» #\7)) | Recover the decimal value of the character 7. | The character code is not the digit's mathematical value. This call returns the integer `7`.
+(import (only «(scheme cxr)» caddr)) | Select caddr from the extended selector library. | The library name is a list, whereas the requested binding is a single identifier.
+(define xs «(list 1 2 n)») | Build a list ending with n's value. | The last argument supplies `7`. Quotation around the list would keep the symbol `n` instead.
+(define x («caddr» xs)) | Select the third element with a composed accessor. | Two tail steps leave `(7)`. The final first-slot step gives the number `7`.
+!1 | prefix | This would attach digit-value as a prefix to the imported names. The next form needs the unprefixed name digit-value.
+= (= x 7)
+
+@@ Renaming on import | rename · old name · new name · alias on import · scheme base
+(import (rename (only (scheme base) car)↵                «(car head)»)) | Rename car to head in the selected import. | The original name comes first in the renaming pair. This import introduces `head` as an alternative local spelling.
+(import («rename» (only (scheme base) cdr)↵                (cdr tail))) | Rename the selected tail accessor. | Restricting first means this outer operation deals with just one exported name. The new identifier is `tail`.
+(define xs «'(a b c)») | Supply three symbols as a list. | The imported bindings operate on ordinary pairs. The alias does not change the representation.
+(define a («head» xs)) | Use the renamed first-slot selector. | The local spelling `head` still performs `car`. The value is the symbol `a`.
+(define b (head («tail» xs))) | Skip one item with the renamed selector. | The inner result is `(b c)`. Applying `head` gives the symbol `b`.
+!1 | (head car) | The restricted import exports car, not head. Put the existing name first.
+= (and (eq? a 'a) (eq? b 'b))
+
+@@ Prefixes and exclusions | prefix · except · qualified identifier · import modifier · nested import set
+(import («prefix» (scheme char) ch-)) | Add ch- to every imported character name. | The prefix is attached literally. Its hyphen is part of the supplied identifier, not an automatic separator.
+(define a («ch-digit-value» #\8)) | Use the prefixed digit converter. | The library exported `digit-value`; the local identifier starts with `ch-`. The result is `8`.
+(import (prefix («except» (scheme base) +) b-)) | Leave addition out of the b- import. | The inner set removes the original `+` first. The outer prefix then rewrites only the remaining names.
+(define b («b-*» a 2)) | Multiply a by 2 under the second prefix. | The star is part of the imported name. This gives `16`.
+(define c («+» a b)) | Use the original addition binding to add a and b. | Excluding a name from one import does not erase a previous binding. The plain procedure is still available and gives `24`.
+!5 | b-+ | The inner except removed + before the prefix was applied. No b-+ is introduced.
+= (= c 24)
+
+@@ An explicit export list | module · export list · private definition · module body · module import
+(«module» ticks (tick)↵  (import (scheme base))↵  (define step 2)↵  (define (tick n) (+ n step))) | Define a CHICKEN module named ticks exporting tick. | The list after the module name is its public interface. `step` stays private. The body imports the bindings it needs for itself.
+(«import» ticks) | Make the module's exported names available. | Defining a module and importing it are separate operations. The bare identifier names this one-part module.
+(define a («tick» 3)) | Call the public procedure on 3. | The procedure still resolves its internal `step` to `2`. A caller gets `5` without importing that variable.
+(define step «10») | Bind a caller-side step to ten. | This definition belongs to the caller. It has the same spelling but a different location from the private definition.
+(define b «(tick step)») | Call tick on the caller's step. | The argument supplies `10` and the procedure adds its own `2`. The two bindings give `12` together.
+!3 | step | Only tick was exported. There is no caller-side step yet.
+= (and (= a 5) (= b 12))
+
+@@ Renaming an export | export · define-library · library name · library declaration · public name
+(«define-library» (guide step)↵  (export (rename next advance))↵  (import (scheme base))↵  (begin (define (next x) (+ x 1)))) | Define a two-part R7RS library. | The export declaration publishes the internal name `next` as `advance`. The executable definition sits inside `begin`.
+(import «(guide step)») | Import the library by both name components. | Use the same name list as in the definition. A space separates its components.
+(define a («advance» 4)) | Use the public spelling with 4. | The body still refers to its own parameters and imports. The exported procedure returns `5`.
+(define b «(advance a)») | Apply the exported procedure again to a. | The previous result becomes the next argument. Adding one gives `6`.
+(define c («map» advance '(0 2))) | Pass the public procedure to a list traversal. | An exported procedure is an ordinary value. The traversal calls it once on each number and returns `(1 3)`.
+!3 | next | The export renamed next. Only advance crosses the library boundary under this import.
+= (and (= b 6) (equal? c '(1 3)))
+
+@@ Module-local imports | module isolation · local import · renamed procedure · module prefix · imported procedure
+(module ends (first last2)↵  (import «(scheme base)»)↵  (define first car)↵  (define (last2 xs) (car (cdr xs)))) | Supply the basic Scheme environment inside ends. | A module gets its own import scope. Its definitions use the imported selectors; only the two listed names are public.
+(import (prefix «ends» seq-)) | Prefix both exported names with seq-. | This module has a one-part name. The prefix applies to the public names and leaves private imports alone.
+(define xs «'(8 9)») | Supply the two numbers 8 and 9 as data. | Both selectors will receive the same list. Neither removes a pair from it.
+(define a («seq-first» xs)) | Select the first value using the module prefix. | `first` was bound directly to `car`. The prefixed name therefore returns `8`.
+(define b («seq-last2» xs)) | Select the second value through the prefixed export. | The module body takes one tail step and reads its head. The result is `9`.
+!4 | seq-car | The prefix is applied only to exports. car was imported inside the module but was not exported.
+= (and (= a 8) (= b 9))

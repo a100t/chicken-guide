@@ -1,0 +1,44 @@
+Numbers & bits
+@@ Fractions and factors | numerator · denominator · gcd · lcm · expt | (scheme base)
+numerator 6/8 | 3 | Take the reduced top of six eighths. | Reduction divides both parts by `2`. The stored fraction is `3/4`.
+denominator 6/8 | 4 | Read the reduced bottom of six eighths. | The result belongs to the normalized fraction, not the source spelling.
+gcd 18 24 | 6 | Find the largest common positive divisor. | Both numbers are multiples of `6`. Dividing by it leaves coprime `3` and `4`.
+lcm a b | 12 | Find the least common multiple of a and b. | The smallest positive multiple shared by `3` and `4` is their product.
+expt 2 c | 64 | Raise two to the power c. | The base comes first. Six factors of two give `64`.
+
+@@ Rounding directions | floor · ceiling · truncate · round · exact | (scheme base)
+floor -7/2 | -4 | Round toward negative infinity. | On the number line `-4` is the nearest integer at or below `-3.5`.
+ceiling -7/2 | -3 | Round toward positive infinity. | The nearest integer at or above `-3.5` is `-3`.
+truncate -7/2 | -3 | Discard the fractional part toward zero. | For a negative input this agrees with the ceiling, not the floor.
+round 5/2 | 2 | Round to nearest with an even tie. | `2.5` is equally far from `2` and `3`. The even neighbor wins.
+exact 0.5 | 1/2 | Recover an exact value from one half. | This binary fraction has an exact short representation. An arbitrary inexact decimal need not recover a short fraction.
+
+@@ Numerical predicates | number? · integer? · exact-integer? · rational? · real? | (scheme base)
+number? "12" | #f | Test text for numeric type. | The characters look numeric. A conversion would be required before this predicate succeeds.
+integer? 3.0 | #t | Test mathematical integrality. | The value has no fractional part even though its representation is inexact.
+exact-integer? 3.0 | #f | Require an exact integer. | The decimal point made this number inexact. A bare `3` would pass.
+rational? 2/3 | #t | Recognize a fraction as rational. | A ratio of integers with nonzero denominator passes without any conversion to floating point.
+real? 1+2i | #f | Test for a real number. | The imaginary component is `2`, so this complex value is not real.
+
+@@ Rectangular components | make-rectangular · real-part · imag-part · magnitude · complex? | (scheme complex)
+make-rectangular 3 4 | 3+4i | Build a number with real part 3 and imaginary part 4. | The second argument is the coefficient of `i`, not an angle.
+real-part a | 3 | Read the horizontal component. | Extracting a component returns a real number without changing the original complex value.
+imag-part a | 4 | Extract the coefficient of i. | The returned number is `4`, without a trailing imaginary unit.
+magnitude a | 5 | Measure distance from the origin. | The squared components add up to `25`. Its square root is `5`.
+complex? b | #t | Test the real component for complex numeric type. | Real numbers are included among complex numbers. A nonzero imaginary part is not required.
+!2 | car | Complex components are accessed with numerical procedures. a is not a pair.
+
+@@ Bitwise combinations | bitwise-and · bitwise-ior · bitwise-xor · bitwise-not · arithmetic-shift | (chicken bitwise)
+bitwise-and #b1100 #b1010 | 8 | Keep only the bits set in both operands. | The only shared one lies in the eights position. The result is binary `1000`.
+bitwise-ior #b1100 #b1010 | 14 | Keep every bit present in either operand. | The union of the positions is binary `1110`. The `i` in the name indicates inclusive OR.
+bitwise-xor #b1100 #b1010 | 6 | Keep positions where the two operands differ. | The shared high bit drops out, leaving binary `0110`.
+bitwise-not 0 | -1 | Complement every bit of zero. | Think of signed integers with sign extension. All one bits represent `-1` rather than a fixed-width byte.
+arithmetic-shift a -2 | 2 | Shift a right by two positions. | A negative count shifts right. Moving binary `1000` right twice gives `10` in binary.
+!4 | not-bitwise | The complement procedure uses the same bitwise- prefix as the two-input operations.
+
+@@ Small integer operations | fixnum? · fx+ · fx- · fx* · fx< | (chicken fixnum)
+fixnum? 12 | #t | Recognize a small machine integer. | The integer `12` fits in the immediate integer representation on the supported word sizes.
+fx+ 7 3 | 10 | Add two fixnums using the specialized operation. | The prefix narrows the input contract. Use general `+` when numbers may fall outside the fixnum range.
+fx- b 4 | 6 | Subtract four from the small sum. | The earlier sum supplies `10`. The specialized subtraction leaves `6`.
+fx* c 3 | 18 | Multiply c by three as fixnums. | The operands and product are small. Avoid relying on overflow behavior in specialized arithmetic.
+fx< c d | #t | Compare the two small results strictly. | This is a numeric order test. The product `18` exceeds its factor `6`.

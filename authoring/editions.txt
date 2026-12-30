@@ -1,0 +1,2 @@
+chicken-v1 | Five forms per sheet with bidirectional syntax pairs, executable checks and local recall.
+chicken-v2 | Repair a line in its full expression. See earlier bindings, follow symbol links to the precise form and distinguish repeated terms in the index.

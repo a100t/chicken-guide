@@ -1,0 +1,249 @@
+@@ 3 | Call or keep the form
+? Choose the constructor that evaluates the sum or the one that preserves its syntax.
+(define x («list¦quote» (+ 2 3)))
+=> x
+== '(5) | '(+ 2 3)
+`list` evaluates its single operand and wraps `5` in a list. `quote` preserves all three tokens of the operand as data.
+
+@@ 8 | Which x does y see?
+? Bind both names in parallel or make the first available to the second.
+(define x 8)
+(define r («let¦let*» ((x 2) (y x)) y))
+=> r
+== 8 | 2
+`let` evaluates the initializer for `y` outside both bindings. `let*` has already installed the local `x` when `y` reads it.
+
+@@ 9 | Rebind or write a slot
+? Change the local name or mutate its shared pair. Inspect the alias.
+(define p (list 1))
+(define q p)
+«(set! p (list 9))¦(set-car! p 9)»
+=> q
+== '(1) | '(9)
+Rebinding `p` leaves `q` pointing to the old pair. A slot write changes that same pair through `p`, so the alias sees `9`.
+
+@@ 13 | False or empty
+? Use the false literal or the quoted empty list to select the required branch.
+(define x (if «#f¦'()» 1 0))
+=> x
+== 0 | 1
+Only `#f` selects the alternative. Even an empty list counts as true.
+
+@@ 15 | Stop before an effect
+? Choose a connective that skips the write or one that reaches it after false.
+(define n 0)
+(«and¦or» #f (begin (set! n 1) #t))
+=> n
+== 0 | 1
+False settles `and` immediately. With `or`, false asks for another candidate, so the assignment runs.
+
+@@ 16 | Return or transform a test
+? Keep a successful test's value or send it to unary minus with a receiver arrow.
+(define x (cond («(+ 1 2)¦(+ 1 2) => -»)))
+=> x
+== 3 | -3
+A test-only clause returns `3`. The arrow supplies that same `3` to `-` as an argument.
+
+@@ 18 | Run a guarded write
+? Choose the conditional effect that runs on true or on false.
+(define x 1)
+(«when¦unless» (> x 0) (set! x 7))
+=> x
+== 7 | 1
+The comparison succeeds. `when` executes the update while `unless` skips it, preserving the initial value.
+
+@@ 20 | One parameter or all
+? Use one fixed lambda parameter or a bare rest parameter with the same name.
+(define f (lambda «(x)¦x» x))
+=> (f 3)
+== 3 | '(3)
+The fixed parameter receives the number itself. A bare rest parameter gathers even one argument into a list.
+
+@@ 24 | One list or its elements
+? Pass xs to list directly or spread it with apply.
+(define xs '(1 2))
+(define y («list¦apply list» xs))
+=> y
+== '((1 2)) | '(1 2)
+The direct call has one list argument. Spreading turns the call into `(list 1 2)` with two numeric arguments.
+
+@@ 25 | A dotted or proper pair
+? Choose a two-argument constructor. Inspect its second slot.
+(define p («cons¦list» 1 2))
+=> (cdr p)
+== 2 | '(2)
+`cons` stores `2` directly in the tail. `list` constructs another pair so the tail is the singleton `(2)`.
+
+@@ 27 | Which step comes first?
+? Select the second outer element or the tail of the first inner list with one composed accessor.
+(define xs '((1 2) (3 4)))
+=> («cadr¦cdar» xs)
+== '(3 4) | '(2)
+Read right to left between the outer letters. `cadr` takes a tail then a head. `cdar` takes a head then a tail.
+
+@@ 28 | Element or suffix
+? Read an item at index one or the tail beginning there.
+(define xs '(3 4 5))
+=> («list-ref¦list-tail» xs 1)
+== 4 | '(4 5)
+Both skip the first pair. Only `list-ref` also extracts the first slot from the remaining list.
+
+@@ 29 | Insert or splice
+? Supply the quasiquote escape for one value or for a sequence of elements.
+(define xs '(2 3))
+(define r `(1 «,¦,@»xs))
+=> r
+== '(1 (2 3)) | '(1 2 3)
+Comma puts the entire list into one slot. Comma-at places each element of that list in its own slot.
+
+@@ 30 | Alias or shallow copy
+? Preserve the pair identity or duplicate the spine before a write.
+(define p (list 1 2))
+(define q «p¦(list-copy p)»)
+(set-car! p 7)
+=> q
+== '(7 2) | '(1 2)
+The alias sees the overwritten first slot. The copied first pair has its own slot, still containing `1`.
+
+@@ 34 | Map or spread
+? Apply unary minus to each number or binary subtraction to both together.
+(define xs '(6 2))
+=> («map¦apply» - xs)
+== '(-6 -2) | 4
+`map` makes two unary calls. `apply` makes one call, `(- 6 2)`, and returns its numeric result.
+
+@@ 37 | The order of calls
+? Compose the two names in the order needed to reach the target.
+(define (inc n) (+ n 1))
+(define (dbl n) (* n 2))
+(define f (compose «inc dbl¦dbl inc»))
+=> (f 3)
+== 7 | 8
+`compose` runs its rightmost argument first. Doubling then incrementing gives `6 + 1`; incrementing then doubling gives `4 × 2`.
+
+@@ 39 | How many results?
+? Produce two numbers as separate results or package them in one list.
+(define (f) («values¦list» 1 2))
+(define r (call-with-values f list))
+=> r
+== '(1 2) | '((1 2))
+The consumer always builds a list. Two results become two elements. One list result gets a new outer wrapper.
+
+@@ 43 | A unary operator
+? Negate or take the reciprocal with a single operator.
+=> («-¦/» 4)
+== -4 | 1/4
+Unary subtraction changes the sign. Unary division uses `1` as the numerator and the operand as denominator.
+
+@@ 45 | The sign of a residue
+? Select the operation paired with truncation or the one paired with floor division.
+=> («remainder¦modulo» -7 3)
+== -1 | 2
+The truncated quotient is `-2`, leaving `-1`. The floor quotient is `-3`, leaving `2`. Both reconstruct `-7` with divisor `3`.
+
+@@ 47 | Does exactness count?
+? Compare the numbers by numeric equality or by equivalence that distinguishes exactness.
+=> («=¦eqv?» 3 3.0)
+== #t | #f
+Both values represent three. `=` ignores this exactness difference, whereas `eqv?` distinguishes the exact integer from the inexact number.
+
+@@ 48 | Same digits, different base
+? Supply the decimal radix argument for binary or hexadecimal interpretation.
+=> (string->number "10" «2¦16»)
+== 2 | 16
+The left digit counts one unit of the selected base. The trailing zero contributes no units.
+
+@@ 49 | Character or text
+? Read one character or copy a one-character substring at the same start index.
+(define s "cat")
+=> «(string-ref s 1)¦(substring s 1 2)»
+== #\a | "a"
+The index selector returns a character. A slice produces a string even when the upper bound exceeds the start by only one.
+
+@@ 51 | Vector contents or identity
+? Compare a fresh vector with a copy by identity or by contents.
+(define v (vector 1 2))
+(define w (vector-copy v))
+=> («eq?¦equal?» v w)
+== #f | #t
+The copied vector is a different object with corresponding equal slots. Only the structural comparison succeeds.
+
+@@ 54 | Characters or encoded bytes
+? Count characters directly or measure the length after UTF-8 encoding.
+(define s "A\xE9;")
+(define r
+  «(string-length s)¦(bytevector-length (string->utf8 s))»)
+=> r
+== 2 | 3
+The text contains `A` and `é`. The second character uses two UTF-8 bytes, so the encoded length is three.
+
+@@ 55 | Move the cursor?
+? Inspect or consume one character before the final read.
+(define p (open-input-string "ab"))
+(«peek-char¦read-char» p)
+=> (read-char p)
+== #\a | #\b
+Previewing leaves the cursor at `a`. Consuming moves it one step so the checked read obtains `b`.
+
+@@ 57 | Write the delimiters?
+? Choose the output operation that omits or includes the string's quotes.
+(import (scheme write))
+(define p (open-output-string))
+(«display¦write» "x" p)
+=> (get-output-string p)
+== "x" | "\"x\""
+`display` emits one letter. `write` surrounds it with quote characters. The backslashes in the check escape those quotes in source.
+
+@@ 64 | Cache the first result?
+? Read the same promise or run a fresh thunk on both visits.
+(import (scheme lazy))
+(define n 0)
+(define (tick) (set! n (+ n 1)) n)
+(define p (delay (tick)))
+(define (get) «(force p)¦(tick)»)
+(get)
+(get)
+=> n
+== 1 | 2
+Forcing a shared promise reuses the result of the first call to `tick`. A direct call executes the increment on each visit.
+
+@@ 80 | When is k read?
+? Choose the slot macro that reads k on application or on construction.
+(define k 2)
+(define f («cut¦cute» + k <>))
+(set! k 7)
+=> (f 1)
+== 8 | 3
+With `cut`, the later call sees `7`. With `cute`, the value `2` was already saved when the procedure was created.
+
+@@ 85 | Search a list of entries
+? Search elements by identity or search their keys by identity.
+(define xs '((a . 1) (b . 2)))
+=> («memq¦assq» 'b xs)
+== #f | '(b . 2)
+The list elements are pairs, never the symbol `b` itself. The association search looks at each pair's first slot, so it finds the second entry.
+
+@@ 98 | Round a negative number
+? Round toward negative infinity or toward zero.
+=> («floor¦truncate» -5/2)
+== -3 | -2
+At `-2.5` the integer below is `-3`. Removing the fractional part moves rightward to `-2`.
+
+@@ 110 | Sort a copy or mutate
+? Choose the sorting spelling that leaves v alone or changes its slots.
+(import (chicken sort))
+(define v (vector 3 1 2))
+(«sort¦sort!» v <)
+=> (vector-ref v 0)
+== 3 | 1
+Both operations can produce sorted values. Only `sort!` rearranges the vector being inspected, putting its minimum in the first slot.
+
+@@ 117 | First match or every match
+? Choose the procedure replacing one digit or all digits.
+(import (chicken irregex))
+(define s "a1b2")
+(define r
+  («irregex-replace¦irregex-replace/all» "[0-9]" s "_"))
+=> r
+== "a_b2" | "a_b_"
+The first match covers the `1`. The variant ending in `/all` continues to the `2` as well. Each match contributes one underscore.

@@ -1,0 +1,54 @@
+Procedures & arguments
+@@ Anonymous procedures | lambda · formal parameters · thunk · procedure? · immediate call
+(define f («lambda» (x) (* x x))) | Store an anonymous squaring procedure in f. | Evaluating the lambda creates a procedure. The multiplication waits for a call.
+(define g (lambda «(x y)» (- x y))) | Give subtraction two positional parameters x and y. | The first argument supplies `x`. Swapping the arguments would reverse the sign of a nonzero difference.
+(define a «((lambda (k) (+ k 1)) 4)») | Immediately call a lambda that adds one to k, with 4. | One pair of parentheses builds the lambda expression. The outer pair calls its result, giving `5`.
+(define t (lambda «()» (g a 2))) | Give the deferred subtraction no parameters. | A procedure expecting no arguments is often called a thunk. Calling `(t)` will compute `5 - 2`.
+(define b (if («procedure?» t) (t) 0)) | Check that t is callable before using it. | The predicate sees `t` itself. Passing `(t)` instead would test the returned number `3`.
+!4 | (x) | The last form calls t with no arguments. A named parameter would require one.
+= (and (= (f 3) 9) (= b 3))
+
+@@ Rest arguments | rest list · dotted formals · #!rest · variadic procedure · argument count
+(define all (lambda «xs» xs)) | Collect every argument in the single name xs. | A bare formal receives a list. With `(xs)` the lambda would require exactly one argument instead.
+(define (tail x «.» xs) xs) | Separate one required parameter from the rest. | In `(tail 1 2 3)` the first argument goes to `x`. The remaining list `(2 3)` goes to `xs`.
+(define (more x y «#!rest» zs) zs) | Use CHICKEN's rest marker after two required arguments. | Both `x` and `y` must be supplied. If there is no third argument, `zs` gets `()`.
+(define a «(all)») | Collect zero arguments. | The call is legal because `all` has no required parameters. The result is the empty list.
+(define b (length «(more 1 2 3 4)»)) | Pass four consecutive integers to more and count its tail. | Only `3` and `4` reach `zs`. The length is `2`, not the total number supplied.
+!2 | , | Comma introduces unquote, not the separator between required and rest parameters.
+= (and (null? a) (= b 2) (equal? (tail 1 2 3) '(2 3)))
+
+@@ Optional parameters | #!optional · default argument · optional flag · argument omission · supplied value
+(define (add x «#!optional» (y 1)) (+ x y)) | Let CHICKEN accept an optional second argument. | The marker changes how the remaining parameter list is read. A missing `y` gets its default `1`.
+(define a «(add 4)») | Add to 4 using the default. | Omitting the second argument runs the default expression. The sum is `5`.
+(define b «(add 4 0)») | Override the default with zero. | Passing `0` is different from omitting the argument. The sum stays `4`.
+(define (pick x #!optional «(y x)») y) | Default y to the required parameter x. | The default can refer to an earlier parameter. `(pick 7)` returns `7` without another copy of that literal in the definition.
+(define c «(pick 7 #f)») | Explicitly supply false as the second value. | The default is used for omission only. A supplied `#f` arrives intact.
+!2 | (add) | x appears before the optional marker and cannot be omitted.
+= (and (= a 5) (= b 4) (not c))
+
+@@ Keyword arguments | #!key · keyword argument · trailing colon · named argument · keyword default
+(define (pt «#!key» (x 0) (y 0)) (list x y)) | Give pt named parameters x and y. | CHICKEN matches a keyword to its parameter by name. Without either keyword both coordinates default to `0`.
+(define a «(pt)») | Make a point using both defaults. | No keyword/value pairs are supplied, so the returned list is `(0 0)`.
+(define b (pt «y:» 7)) | Set only the y coordinate to 7. | The colon is attached to `y`. The following argument supplies its value, leaving `x` at `0`.
+(define c (pt y: 7 «x: 2»)) | Supply x as 2 after the y argument. | The call mentions `y` first, but the body still constructs `(list x y)`. Its result is `(2 7)`.
+(define (inc n #!key «(by 1)») (+ n by)) | Give the named increment by a default of 1. | `n` remains positional. `(inc 4 by: 3)` gives `7`; `(inc 4)` gives `5`.
+!3 | y | Bare y asks for a variable in the caller. The parameter y is local to pt.
+= (and (equal? a '(0 0)) (equal? b '(0 7)) (equal? c '(2 7)) (= (inc 4) 5))
+
+@@ Dispatch by arity | case-lambda · arity · zero-argument clause · unary clause · multiple arities
+(«import» (scheme case-lambda)) | Bring in the R7RS arity dispatcher. | The library name has two parts inside its own parentheses. Importing it makes `case-lambda` available below.
+(define pick↵  («case-lambda»↵    (() 'none)↵    ((x) x)↵    ((x y) y))) | Dispatch on zero, one or two arguments. | Each clause begins with a formal parameter list. The first list that fits the argument count determines the body.
+(define a «(pick)») | Invoke the empty formal list. | The first clause needs no arguments and returns `none`. Passing an empty list would select the unary clause instead.
+(define b «(pick 7)») | Invoke the unary clause with 7. | The second clause binds `x` to `7` and returns it unchanged.
+(define c «(pick 7 8)») | Invoke the two-argument clause with 7 and 8. | Both arguments bind, but only `y` is returned. The result is `8`.
+!5 | (pick 7 8 9) | No clause accepts three arguments.
+= (and (eq? a 'none) (= b 7) (= c 8))
+
+@@ Spreading a list | apply · fixed prefix · variadic sum · list of arguments · dotted header
+(define xs «'(2 3 4)») | Quote a list of the integers 2 through 4. | This is one value containing three elements. Passing it as a single argument does not spread its contents.
+(define a («apply» + xs)) | Use the elements of xs as arguments to addition. | The call becomes `(+ 2 3 4)` and gives `9`. `(+ xs)` would ask for arithmetic on a list.
+(define b (apply + «1» xs)) | Prepend a fixed first argument of 1 to the spread call. | Only the final argument is spliced into the call. The four numbers add up to `10`.
+(define (total «.» ns) (apply + ns)) | Collect all arguments after the procedure name. | A dot in a definition header gathers arguments. `apply` performs the reverse operation in the body.
+(define c (apply «list» 'a xs)) | Rebuild the arguments as a list with a first. | The first argument stays the symbol `a`. The output is `(a 2 3 4)`, without a nested list around the numbers.
+!2 | + | The outer addition would receive the procedure + and a list instead of numbers.
+= (and (= a 9) (= b 10) (= (total) 0) (equal? c '(a 2 3 4)))

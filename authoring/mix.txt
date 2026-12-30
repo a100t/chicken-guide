@@ -1,0 +1,48 @@
+Data or a call | 1.3 2.3 3.3 19.3 67.5
+Reader marks | 4.2 5.1 6.4 29.3 53.1
+Scope changes | 7.2 8.3 9.1 11.2 12.3
+Which test? | 13.4 14.2 15.2 16.5 17.2
+Pass a procedure | 2.5 19.5 24.2 34.2 39.2
+Introduce a name | 1.1 7.3 10.3 19.1 41.1
+How many arguments? | 20.1 21.1 22.1 23.2 24.4
+Heads and tails | 25.2 26.3 27.4 28.4 30.5
+Quotes and lists | 3.2 25.4 26.4 29.5 67.2
+Keep a result | 9.3 15.1 16.4 18.3 40.2
+Repeat or return | 31.2 32.1 33.2 35.3 36.2
+Closures and slots | 37.1 38.3 42.3 79.1 80.3
+One or many values | 20.2 39.1 40.3 41.3 83.3
+Numbers on the page | 6.1 43.4 44.2 45.3 48.2
+Same or different? | 13.3 46.5 47.3 93.1 96.4
+Indices and lengths | 28.3 49.2 50.2 51.3 53.3
+Write one slot | 30.4 50.3 51.5 53.5 88.2
+What is shared? | 30.3 38.1 52.2 89.4 110.4
+Text at the boundary | 5.5 54.3 55.2 57.3 58.2
+Raise and return | 36.5 59.2 60.3 66.3 84.2
+Data with fields | 61.1 62.2 63.2 113.1 123.1
+Deferred or immediate | 19.4 64.3 65.3 79.5 80.2
+Expansion sites | 67.1 68.1 69.1 70.1 71.2
+Import modifiers | 73.1 74.1 75.1 76.2 77.2
+Find an entry | 81.2 85.1 86.3 112.2 115.2
+Read the suffix | 25.3 27.5 85.3 87.3 88.4
+Copy or construct | 26.2 49.4 50.1 51.4 89.1
+Visit or collect | 34.3 35.5 90.1 95.5 119.5
+Text to values | 48.3 56.3 73.2 92.4 96.1
+Truth about characters | 47.5 91.2 92.1 93.3 95.1
+Bits and bases | 6.2 44.3 101.3 102.2 108.4
+Fractions and rounding | 45.4 97.1 98.3 99.3 100.2
+Boundaries and offsets | 49.3 54.5 94.2 104.2 115.5
+Which direction? | 90.3 95.3 96.2 106.4 111.3
+Join or split | 49.5 87.1 103.3 106.1 117.3
+Search text | 103.2 104.1 105.4 115.3 116.1
+Printing choices | 57.4 107.1 108.2 120.4 122.2
+Changing storage | 52.5 89.5 94.3 105.1 127.5
+Look up a name | 86.1 111.2 112.4 113.3 114.2
+Sorting and comparison | 46.2 47.4 93.4 109.3 110.5
+Match by pattern | 104.4 115.1 116.3 117.2 118.2
+Reading in order | 55.3 58.3 118.4 119.3 121.1
+Ports and encodings | 57.5 58.5 120.2 122.1 128.4
+Check the kind | 60.5 61.3 99.1 123.3 124.3
+Inside a module | 72.1 75.3 76.1 78.4 126.2
+Names and evaluation | 3.1 22.3 63.5 82.1 125.2
+Bytes and positions | 53.4 127.3 128.3 129.5 130.4
+Choosing a width | 99.2 102.1 129.1 131.3 132.4

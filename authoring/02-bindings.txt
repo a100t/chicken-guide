@@ -1,0 +1,53 @@
+Scope & bindings
+@@ Local names | let · binding list · initializer · body · shadowing
+(define x «10») | Give the outer x the value ten. | The following expressions can read this binding whenever a nearer `x` does not hide it.
+(define a («let» ((x 2)) (+ x 1))) | Give x a local value of 2 for one addition. | The binding list contains one pair of name and initializer. Inside the body `x` means `2`, so `a` gets `3`.
+(define b (let «((p 2) (q 3))» (* p q))) | Bind p to 2 and q to 3 in parallel. | Count three opening parentheses starting at `let`'s call: the form, the binding list and the first binding. The product is `6`.
+(define c (let ((x «(+ x 1)»)) x)) | Initialize a fresh local x to one more than the outer x. | The new name is visible in the body, not its own initializer. The addition still sees `10`; the body sees `11`.
+(define d «x») | Read the outer x again. | No assignment occurred. Leaving the inner body makes the original `10` visible again.
+!3 | (p 2 q 3) | Each binding needs its own parentheses inside the binding list.
+= (equal? (list a b c d) '(3 6 11 10))
+
+@@ Parallel or sequential | let* · parallel bindings · sequential bindings · rebinding · nested let
+(define x «4») | Start with x equal to four. | This outer value makes it possible to see which `x` an initializer reads.
+(define a («let» ((x 1) (y x)) y)) | Make y see the outer x while binding x locally. | The two initializers are outside both new bindings. Even if `1` is evaluated first, `y` gets `4`.
+(define b («let*» ((x 1) (y x)) y)) | Make y see the new x instead. | The star puts each binding in scope for the following initializers. This time `y` gets `1`.
+(define c («let*» ((x 2) (x (* x x))) x)) | Reuse x sequentially to square the first local value. | The second initializer reads the first local `2`. Its result, `4`, belongs to a new binding, not a change to the first one.
+(define d (let ((x 1)) «(let ((y x)) y)»)) | Nest a binding of y to the local x and return y. | The inner `let` is the body of the outer one. This expands the scope pattern of the starred form above, giving `1`.
+= (equal? (list a b c d) '(4 1 4 1))
+
+@@ Assignment and sequence | begin · effect · assignment · swap · last expression
+(define x «2») | Initialize x to two. | `x` names a location. Later assignments replace its contents without introducing a new location.
+(define y «(+ x 3)») | Initialize y to three more than x. | `y` holds `5`. It does not store a formula that follows later changes to `x`.
+(define a («begin» (set! x 8) x)) | Sequence a write of 8 and a read of x. | `begin` evaluates its subforms in order. The final read supplies `8`; the program does not rely on the return value of `set!`.
+(let ((t x)) (set! x y) «(set! y t)») | Finish exchanging x and y using the saved t. | After the first write both names contain `5`. Only `t` still holds the old `8`, so the second write must read `t`.
+(define b (begin (set! y 0) «(list x y)»)) | Return a list of x and y after clearing y. | The last expression sees both effects. It constructs `(5 0)`, while `a` still holds the earlier `8`.
+!4 | (set! (y) t) | The target is the variable y. Writing (y) requests a procedure-based setter instead.
+= (and (= a 8) (equal? b '(5 0)))
+
+@@ Definitions in a body | internal definition · empty bindings · local procedure · lexical scope · free variable
+(define «(bump x)» (+ x 1)) | Define bump of x as x plus one. | The header binds `x` only in the body. Calling `(bump 7)` supplies `7` and returns `8`.
+(define a↵  (let «()»↵    (define x 7)↵    (bump x))) | Start a local body with no initial bindings. | An empty binding list still creates a body for definitions. Here `x` exists only inside this `let`.
+(define (sum2 x)↵  («define» y (bump x))↵  (+ x y)) | Define a local y inside sum2. | The local definition precedes the body's expression. On input `3`, `y` becomes `4` and the sum is `7`.
+(define (scale x)↵  (define «(mul n)» (* n x))↵  (mul 3)) | Give the inner procedure mul a single parameter n. | `mul` gets `n` from its own call and `x` from the surrounding invocation of `scale`. No second argument is needed.
+(define b «(scale (sum2 1))») | Feed the result of sum2 on 1 to scale. | The inner call adds `1` and `2`. Then `scale` binds `x` to `3` and multiplies it by another `3`.
+!5 | (mul (sum2 1)) | mul is local to scale. There is no top-level mul to call here.
+= (and (= a 8) (= b 9))
+
+@@ Recursive scope | letrec · letrec* · self-reference · mutual recursion · recursion base case
+(define a↵  («letrec» ((f (lambda (n)↵                (if (zero? n) 1 (* n (f (- n 1)))))))↵    (f 4))) | Put f in scope within its own lambda. | The initializer creates a procedure without calling it. By the time `(f 4)` runs, its recursive `f` is bound. The products unwind to `24`.
+(define b↵  («letrec*» ((n 3) (m (+ n 2))) m)) | Initialize recursive bindings from left to right. | `n` is ready when the second initializer reads it. Plain `letrec` does not promise this sequential initialization.
+(define (up n) (if (zero? n) #t «(down (- n 1))»)) | Hand positive n to down after subtracting one. | Defining `up` does not run its body. The other procedure can be defined next, before the first call.
+(define (down n) (if (zero? n) «#f» (up (- n 1)))) | Make down reject zero. | Both procedures stop at zero but return opposite booleans there. Each recursive step switches which base case will answer.
+(define c «(up 3)») | Start the alternating calls at up with 3. | Trace `up 3`, `down 2`, `up 1`, `down 0`. The last call returns `#f` all the way out.
+!1 | let | A parallel let does not put f in scope in the initializer that creates the lambda.
+= (and (= a 24) (= b 5) (not c))
+
+@@ Dynamic parameters | make-parameter · parameterize · dynamic extent · parameter setter · parameter getter
+(define size («make-parameter» 3)) | Create a parameter with initial value 3. | The result is a procedure. A zero-argument call reads the current setting; a one-argument call replaces it.
+(define (area) (* «(size)» (size))) | Read size for the first factor of its square. | Both calls happen when `area` runs. The procedure does not freeze `3` at definition time.
+(define a («parameterize» ((size 5)) (area))) | Use size 5 only while evaluating area. | The temporary setting reaches the call inside `area`, so `a` is `25`. The old setting returns on leaving the body.
+(define b «(area)») | Call area after the temporary setting ends. | The two reads now yield `3` again. `b` gets `9`, even though the previous call read `5`.
+«(size 4)» | Set the current parameter value to 4. | Passing one argument updates the parameter. `(set! size 4)` would instead replace the procedure itself with a number.
+!2 | size | Multiplication needs the value returned by the parameter, not the procedure object.
+= (and (= a 25) (= b 9) (= (area) 16))

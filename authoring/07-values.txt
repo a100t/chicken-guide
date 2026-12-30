@@ -1,0 +1,54 @@
+Closures & multiple values
+@@ Captured variables | closure · capture · procedure factory · lexical binding · curried call
+(define (adder k) «(lambda (n) (+ k n))») | Return a procedure adding the captured k to n. | Each call to `adder` creates a binding for `k`. The returned procedure keeps access to that binding after `adder` returns.
+(define plus2 «(adder 2)») | Keep the procedure made with k equal to 2. | This call supplies only `k`. The number to add to it will arrive in a later call.
+(define a «(plus2 5)») | Apply the stored adder to 5. | The body sees `k` equal to `2` and `n` equal to `5`, giving `7`.
+(define b «((adder 3) 5)») | Call the adder for 3 immediately on 5. | The inner call returns a different closure. The outer call supplies `5`, producing `8`.
+(define c (let ((k 9)) «(plus2 1)»)) | Apply plus2 to 1 where a different k is visible. | `plus2` reads the binding where it was made. The caller's `9` does not replace the captured `2`.
+!4 | (adder 3 5) | adder takes one argument. Its return value takes the other.
+= (equal? (list a b c) '(7 8 3))
+
+@@ Private state | mutable closure · shared binding · local state · independent closure · counter
+(define (counter)↵  (let ((n 0))↵    (lambda () «(set! n (+ n 1))» n))) | Increment the captured n before returning it. | The `let` runs once per call of `counter`, outside the returned lambda. Calls of the lambda therefore share its `n`.
+(define f «(counter)») | Allocate one counter and name it f. | Calling the factory creates the location but does not increment it yet.
+(define g «f») | Give f an alias without calling it. | The alias reaches the very same procedure, including its private location.
+(define a «(f)») | Advance f once. | This empty argument list runs the update. The returned `1` is stored separately in `a`.
+(define b «(g)») | Advance through the alias. | The previous call left `n` at `1`. This one returns `2`. A fresh `((counter))` would start with `1` again.
+!5 | (g 1) | The returned lambda has no parameters. It gets the current count from its environment.
+= (and (= a 1) (= b 2) (= ((counter)) 1))
+
+@@ Producers and consumers | values · call-with-values · producer · consumer · zero values
+(define (two) («values» 2 3)) | Return 2 and 3 as separate values. | The caller receives two results, without an enclosing list. Its receiving context must be ready for both.
+(define a («call-with-values» two +)) | Feed both results of two to addition. | The producer is called with no arguments. The consumer is then called as `(+ 2 3)`, giving `5`.
+(define b (call-with-values two «list»)) | Collect the same results into a list. | This time `list` is called with two arguments and creates `(2 3)`. The producer itself is unchanged.
+(define (none) «(values)») | Return no values. | Zero results differ from one result containing `()`. The next consumer will get no arguments at all.
+(define c (call-with-values «none» list)) | Use the zero-result procedure as producer. | Supply the procedure itself. After it runs, the consumer call is `(list)`, which returns `()`.
+!2 | apply | apply expects a final argument list. Here + is a procedure waiting to consume results.
+= (and (= a 5) (equal? b '(2 3)) (null? c))
+
+@@ Local value groups | let-values · let*-values · result pattern · dotted results · value groups
+(define (parts n) (values n «(+ n 1)»)) | Return n and its successor. | With input `4` the results are `4` and `5`. They travel as two values, not a pair.
+(define a↵  («let-values» (((x y) (parts 4))) (- y x))) | Bind two results locally in parallel. | One binding group pairs the formals `(x y)` with the producer expression. The body subtracts `4` from `5`.
+(define b↵  («let*-values» (((x y) (parts 4))↵                ((p q) (parts y))) q)) | Let the second producer read the first group's y. | The second call is `(parts 5)`. Its second result binds `q` to `6`.
+(define c (let-values ((«(x . r)» (parts 4))) r)) | Keep the first result in x and gather the others in r. | As in lambda formals, the dotted name receives a list. Even one remaining value gives `(5)`.
+(define d (let-values ((«xs» (parts 4))) xs)) | Collect all results under one bare name. | The bare formal gathers both values into `(4 5)`. A parenthesized singleton would expect just one result.
+!3 | let-values | Parallel groups do not make y available to the other initializer. There is no outer y here.
+= (and (= a 1) (= b 6) (equal? c '(5)) (equal? d '(4 5)))
+
+@@ Defining several names | define-values · receive · multiple definitions · quotient and remainder · rest values
+(«define-values» (q r) (floor/ 17 5)) | Introduce q and r from the two division results. | The first result counts whole groups of five. The second is what remains: `q` is `3`, `r` is `2`.
+(define n «(+ (* q 5) r)») | Reconstruct the dividend from q, 5 and r. | Multiplication restores `15`. Adding `2` gives the original `17`.
+(define a («receive» (x y) (values r q) (- x y))) | Use CHICKEN's single-group result binder. | Unlike `let-values`, `receive` takes the formal list directly, followed by the producer and body. Here it computes `2 - 3`.
+(define b (receive «xs» (values q r) xs)) | Collect every received value in xs. | A bare receiver name acts like a rest parameter and gives `(3 2)`.
+(define c (receive «(x . xs)» (values q r) xs)) | Split the first received value from the rest. | The first result goes to `x`. The remainder goes to `xs` as `(2)`, not as the bare number `2`.
+!3 | let-values | A let-values binding group must pair its formals with the producer inside a binding list.
+= (and (= n 17) (= a -1) (equal? b '(3 2)) (equal? c '(2)))
+
+@@ Composing calls | compose · identity · constant procedure · higher-order procedure · procedure argument
+(define (inc x) «(+ x 1)») | Return one more than x. | The next definitions use this procedure as an argument. No quotation is needed to pass it by name.
+(define (dbl x) «(* 2 x)») | Return twice x. | Reversing the order of `dbl` and `inc` changes which quantity is doubled.
+(define f («compose» dbl inc)) | Build a procedure applying inc and then dbl. | Read execution from right to left. On `3`, the inner procedure gives `4`, then doubling gives `8`.
+(define g (compose «inc dbl»)) | Compose the same names so doubling runs first. | With `3`, doubling gives `6` before incrementing. The value is `7` rather than `8`.
+(define h («constantly» 9)) | Make a CHICKEN procedure ignoring its arguments and returning 9. | Both `(h)` and `(h 1 2)` give `9`. By contrast an identity procedure returns its input.
+!3 | (dbl) | Calling dbl before passing it to compose would require a numeric argument.
+= (and (= (f 3) 8) (= (g 3) 7) (= (h 1 2) 9))

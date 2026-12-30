@@ -1,0 +1,53 @@
+Records & deferred work
+@@ Defining a record type | define-record-type · constructor · record predicate · accessor · mutator
+(«define-record-type» point↵  (pt x y) point?↵  (x px) (y py set-y!)) | Define a record with a writable y field. | The header names the type, then a constructor and predicate. Each field clause names its reader. Only `y` also names a writer.
+(define p («pt» 2 3)) | Construct a point at 2, 3. | Argument order follows the constructor list `(pt x y)`. The type name is not the constructor here.
+(define a («point?» p)) | Recognize the new record type. | The predicate checks the record type, not just the number of fields. A two-element list would fail.
+(define b («px» p)) | Read the x coordinate. | The generated accessor expects one point. It returns the first coordinate, `2`.
+(«set-y!» p 9) | Write 9 into the mutable coordinate. | The writer takes the record first. After the call `(py p)` is `9`; `(px p)` is still `2`.
+!5 | py | The reader py takes one argument. Only the declared writer accepts a replacement.
+= (and a (= b 2) (= (py p) 9))
+
+@@ CHICKEN record shorthand | define-record · make-record constructor · generated predicate · generated getter · generated setter
+(«define-record» item id qty) | Use CHICKEN's short record definition. | The field names follow the type directly. CHICKEN derives constructor, predicate, readers and writers from these names.
+(define x («make-item» 7 3)) | Construct item 7 with quantity 3. | Prefix the type with `make-`. Arguments follow declaration order: `id` first, then `qty`.
+(define a («item?» x)) | Test x with the generated predicate. | Adding `?` to the type name produces the predicate. Here `x` belongs to that type.
+(define b («item-id» x)) | Read the identifier through the generated accessor. | Join type and field with a hyphen. This accessor returns `7`.
+(«item-qty-set!» x 5) | Change the quantity to 5 through the generated setter. | Append `-set!` to the accessor name. Reading `(item-qty x)` now gives `5`.
+!5 | set-item-qty! | The shorthand appends -set! to the accessor name. It does not generate this prefix spelling.
+= (and a (= b 7) (= (item-qty x) 5))
+
+@@ Generalized assignment | setter · getter-with-setter · set! place · generalized location · SRFI 17
+(define x «1») | Start a backing variable at one. | The getter and writer below close over this same top-level location.
+(define cell↵  («getter-with-setter»↵    (lambda () x)↵    (lambda (v) (set! x v)))) | Associate a zero-argument reader with a writer. | A normal call uses the first procedure. Assignment through that call delegates to the second one.
+(define a «(cell)») | Read through the new getter. | Calling with no arguments returns `1`. The saved number will not change with later writes.
+(set! «(cell)» 4) | Use the getter call as an assignment target. | Parentheses matter: `(set! cell 4)` would replace the getter. Here the associated writer stores `4` in `x`.
+((«setter» cell) 7) | Extract and invoke the writer with 7. | The inner call returns the assignment procedure. The outer call passes it `7`, so `(cell)` now reads `7`.
+!5 | cell | The getter expects no arguments. Extract the writer before supplying the replacement.
+= (and (= a 1) (= (cell) 7))
+
+@@ Promises | scheme lazy · delay · force · memoization · promise?
+(import «(scheme lazy)») | Import R7RS promise operations. | A promise delays a computation and remembers its first completed result.
+(define n «0») | Initialize an evaluation counter. | Reading this location after each force makes the number of executions visible.
+(define p («delay» (begin (set! n (+ n 1)) n))) | Defer both the increment and the read. | Creating `p` leaves `n` at `0`. The entire `begin` belongs inside the delay.
+(define a («force» p)) | Ask p for its result the first time. | The increment runs now. The last expression reads `1`, which the promise remembers.
+(define b «(force p)») | Demand the same result a second time. | The promise supplies the saved `1`. The increment does not run a second time, unlike an ordinary thunk call.
+!4 | apply | A promise is forced, not applied to an argument list.
+= (and (promise? p) (= a b n 1))
+
+@@ Delayed chains | delay-force · make-promise · lazy step · promise chain · forced value
+(import «(scheme lazy)») | Bring promise syntax into scope. | The next definitions build an already available value and a chain that eventually reaches it.
+(define end («make-promise» 7)) | Wrap an already computed value in a promise. | The argument evaluates immediately. No arithmetic remains for a later force to perform.
+(define (step n)↵  («delay-force»↵    (if (zero? n) end (step (- n 1))))) | Follow the next promise in tail position on demand. | At zero the expression returns `end`. Otherwise it returns another promise. `delay-force` arranges for that next promise to be forced too.
+(define p «(step 3)») | Build a chain starting with 3. | This call builds the first promise. Subtraction waits until that promise is forced.
+(define a («force» p)) | Demand the final value of the chain. | The successive counts are `3`, `2`, `1`, `0`. The eventual result is `7`, rather than another promise to unwrap.
+= (= a 7)
+
+@@ Enter and leave | dynamic-wind · before thunk · after thunk · protected body · cleanup
+(define logbook «'()») | Start an empty event list. | Each new entry will be prepended. The final list therefore records the newest event first.
+(define (put x) (set! logbook «(cons x logbook)»)) | Add x at the front of the log. | Calling `(put 'in)` on the initial state stores `(in)`. Each call changes the same location.
+(define v↵  («dynamic-wind»↵    (lambda () (put 'in))↵    (lambda () (put 'body) 7)↵    (lambda () (put 'out)))) | Run entry, body and exit thunks around a value. | Entry runs before the body. Exit runs on leaving. The middle thunk supplies the result `7`; the other two record effects.
+(define a («reverse» logbook)) | Recover chronological order. | Prepending left `(out body in)`. A fresh reversal presents `(in body out)`.
+(define b («car» logbook)) | Read the most recent event without reversing. | The original list still starts with `out`. Reversal did not mutate it.
+!3 | call/cc | The continuation operation accepts one receiver, not three thunks.
+= (and (= v 7) (equal? a '(in body out)) (eq? b 'out))

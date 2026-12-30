@@ -1,0 +1,46 @@
+Characters & strings
+@@ Character classes | char-alphabetic? · char-numeric? · char-whitespace? · char-upper-case? · char-lower-case? | (scheme char)
+char-alphabetic? #\a | #t | Recognize an alphabetic character. | The test takes a character; double quotes would instead produce a string.
+char-numeric? #\7 | #t | Ask whether 7 is a digit character. | The result is a boolean. `digit-value` would return the number itself.
+char-whitespace? #\tab | #t | Recognize a tab as spacing. | The named tab is one character. The predicate accepts more than the ordinary space.
+char-upper-case? #\q | #f | Test lowercase q for uppercase. | The character is a letter but has the wrong case for this predicate.
+char-lower-case? #\Q | #f | Test uppercase Q for lowercase. | The two case predicates need not be complements: a digit would fail them both.
+
+@@ Character conversion | char-upcase · char-downcase · char-foldcase · char->integer · integer->char | (scheme char)
+char-upcase #\a | #\A | Convert a single a to uppercase. | The result is a character, so its check uses a character literal.
+char-downcase a | #\a | Lowercase the previous character. | This ASCII letter makes the round trip from `a` to `A` and back.
+char-foldcase #\B | #\b | Fold B for caseless comparison. | For this letter folding gives the same result as lowercasing. Folding is designed for comparison.
+char->integer c | 98 | Get the character code for c's value. | Lowercase `b` lies one code position after lowercase `a`, whose code is `97`.
+integer->char (+ d 1) | #\c | Decode the following character code. | Increment the number first. Decoding `99` produces a character, not the string `"99"`.
+!4 | integer->char | The earlier conversion produced a character. Decode an integer only after recovering its code.
+
+@@ Caseless comparisons | char-ci=? · char-ci<? · string-ci=? · string-ci<? · string-foldcase | (scheme char)
+char-ci=? #\A #\a | #t | Ignore character case in equality. | The `-ci` comparison treats the uppercase and lowercase forms alike.
+char-ci<? #\B #\a | #f | Test character order ignoring case. | After folding, `b` follows `a`. Strict less-than therefore fails.
+string-ci=? "Cat" "cAT" | #t | Compare text for equality without case. | Each letter matches once case is ignored. The input strings themselves retain their original spelling.
+string-ci<? "a" "AB" | #t | Compare the two strings in caseless increasing order. | The folded first string is a proper prefix of the second and comes first.
+string-foldcase "AbC" | "abc" | Produce the folded string explicitly. | Unlike the comparisons above, folding returns the text that can be kept for later comparisons.
+!3 | char-ci=? | The operands are whole strings. The character predicate expects two individual characters.
+
+@@ Editing a text buffer | string-copy! · string-fill! · string-set! · string-copy · make-string | (scheme base)
+make-string 4 #\. | "...." | Allocate four writable dots. | Each slot holds one period. Later operations reuse the buffer.
+:a («string-copy!» a 1 "xyz" 0 2) | ".xy." | Copy just xy from xyz into a starting at offset 1. | The target and offset come first. Source positions `0` and `1` replace target positions `1` and `2`.
+:a («string-set!» a 0 #\A) | "Axy." | Replace the initial dot with A. | The replacement is a character. The remaining three positions are left alone.
+string-copy a 1 3 | "xy" | Take an independent copy of the middle. | Copying positions `1` and `2` saves their values before the next overwrite.
+:a («string-fill!» a #\!) | "!!!!" | Overwrite every position with an exclamation mark. | With no bounds the whole destination changes. The separate copy `d` still contains `"xy"`.
+!3 | string-copy! | Copying expects a source string. A single character needs a slot writer.
+
+@@ Traversing text | string-map · string-for-each · string->list · list->string · char-upcase | (scheme char)
+string-map char-upcase "aB" | "AB" | Map uppercase conversion across a string. | The mapping procedure must return characters. Those become the positions of a new string.
+string->list a | '(#\A #\B) | Expose the characters as list elements. | Each element is one character. The list retains source order.
+list->string (reverse b) | "BA" | Convert the reversed character list back to text. | Reversal changes list order before the constructor copies the characters.
+string-map char-downcase c | "ba" | Lowercase every character of c. | Each output character corresponds to one input position. The uppercase source remains available.
+(define e '())↵(«string-for-each»↵  (lambda (x) (set! e (cons x e))) d) | Visit d in order and prepend each character to e. | The visit order is `b`, then `a`. The second prepend leaves `a` at the front. | e | '(#\a #\b)
+
+@@ Symbols and their names | string->symbol · symbol->string · symbol? · symbol=? · string? | (scheme base)
+string->symbol "red" | 'red | Intern a symbol from text. | The letters form a name. The checked result is quoted so Scheme does not look up a variable.
+symbol->string a | "red" | Get the name as text. | This reverses the conversion without adding an apostrophe to the string.
+symbol? b | #f | Test whether the returned text is a symbol. | The spelling matches the name but the returned value is a string.
+symbol=? a 'red | #t | Compare the interned symbol to quoted red. | Both operands denote the same symbol. No conversion of strings takes place in this predicate.
+string? a | #f | Test the original symbol for string type. | A symbol has a name but is not itself character storage.
+!2 | string->symbol | The first result is already a symbol. This direction expects a string instead.

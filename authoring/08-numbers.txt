@@ -1,0 +1,54 @@
+Arithmetic & comparison
+@@ Arity changes arithmetic | + · - · * · / · unary reciprocal
+(define a «(+)») | Add no operands. | The sum starts at `0`, so an empty sum returns `0`. This also works when spreading an empty argument list.
+(define b «(*)») | Multiply no operands. | The identity for multiplication is `1`. It is the initial product before any factors arrive.
+(define c («-» 7)) | Negate 7 by a procedure call. | With one argument subtraction changes the sign. With several it subtracts the later numbers from the first.
+(define d («/» 4)) | Take the reciprocal of 4. | A single argument means `1/4`. Both operands are exact, so the result remains a fraction.
+(define e («-» 12 3 2)) | Subtract 3 and then 2 from 12. | This is `(- (- 12 3) 2)`. The result is `7`, not `11` as for `(- 12 (- 3 2))`.
+!4 | quotient | Integer quotient needs both a dividend and a divisor.
+= (equal? (list a b c d e) '(0 1 -7 1/4 7))
+
+@@ Exactness | #e · #i · exact? · inexact? · rational literal
+(define q «6/8») | Write six eighths as a fraction literal. | No spaces surround the slash. Reduction gives the exact number `3/4`.
+(define x «#e»0.75) | Request the exact value of this decimal. | The exactness prefix makes the decimal denote `3/4`. It compares numerically equal to `q`.
+(define y «#i»3/4) | Request an inexact three quarters. | The prefix requests a floating representation. Here `0.75` can be represented exactly in binary even though its Scheme exactness is inexact.
+(define a («exact?» x)) | Test the decimal's requested exactness. | The spelling contained a decimal point, but `#e` overrode the default. The predicate gives `#t`.
+(define b («inexact?» y)) | Test the fraction's requested inexactness. | The numerator and denominator look integral, yet the prefix requests an inexact result. This test also succeeds.
+!1 | 6 / 8 | Three separate operands do not form a variable initializer. Use one fraction literal or a parenthesized division.
+= (and a b (= x y q))
+
+@@ Dividing signed integers | quotient · remainder · modulo · floor/ · truncate/
+(define q («quotient» -7 3)) | Divide -7 by 3 and truncate toward zero. | Truncating `-7/3` gives `-2`. Multiplying back gives `-6`, leaving `-1`.
+(define r («remainder» -7 3)) | Keep the residue paired with a truncated quotient. | The nonzero residue follows the dividend's sign. Here `-7` equals `3 × -2 + -1`.
+(define m («modulo» -7 3)) | Keep the residue with the divisor's sign. | Floor division uses quotient `-3`. That leaves `2`, since `-9 + 2` is `-7`.
+(define-values (a b) («floor/» -7 3)) | Return both floor-division results. | The slash belongs to the name. The two values are `-3` and `2`, in that order.
+(define-values (c d) («truncate/» -7 3)) | Return both truncating results. | The two results match the earlier `quotient` and `remainder`. They reconstruct the same dividend as the floor pair.
+!4 | / | Ordinary division supplies a single rational number instead of two integer results.
+= (equal? (list q r m a b c d) '(-2 -1 2 -3 2 -2 -1))
+
+@@ Ordered comparisons | < · <= · > · >= · =
+(define a («<» 1 2 3)) | Require strict increase through all three values. | Each adjacent pair must pass. Both `1 < 2` and `2 < 3` hold.
+(define b («<=» 1 2 2)) | Accept a tie while testing increasing order. | The last two arguments tie. The extra equals sign makes that last step pass.
+(define c («>» 4 3 3)) | Test for strict decrease, including the last pair. | The first comparison succeeds but `3 > 3` fails. One failed step makes the entire result false.
+(define d («>=» 4 3 3)) | Test for nonincreasing order instead. | A tie is now allowed. The two-character operator is one identifier, with the equals sign last.
+(define e («=» 2 2.0 4/2)) | Compare all three numbers numerically. | Numeric equality ignores the difference in exactness here. For strings use `string=?` instead.
+!5 | == | The numeric equality procedure has a single equals sign. No == binding is provided here.
+= (and a b (not c) d e)
+
+@@ Equality by kind | eq? · eqv? · equal? · string=? · char=?
+(define a («eq?» 'cat 'cat)) | Compare two occurrences of the same symbol by identity. | The same interned name denotes one symbol. Identity is appropriate here; use a content comparison for strings.
+(define b («eqv?» 1 1.0)) | Compare numeric equivalence including exactness. | One value is exact and the other inexact. This test fails even though `(= 1 1.0)` succeeds.
+(define c («equal?» (list 1 2) (list 1 2))) | Compare the contents of two fresh lists. | The pairs are separate, but their corresponding elements match. Structural equality descends into both lists.
+(define d («string=?» "A" "a")) | Compare the two strings case-sensitively. | The uppercase and lowercase letters differ. The answer is `#f`.
+(define e («char=?» #\a (string-ref "cat" 1))) | Compare two characters for equality. | Index `1` extracts `#\a`, so both operands are characters and the test succeeds.
+!5 | string=? | Extracting a character does not give a one-character string. Use the character predicate.
+= (and a (not b) c (not d) e)
+
+@@ Numbers and text | number->string · string->number · radix · failed conversion · conversion fallback
+(define a («number->string» 31)) | Render 31 with the default radix. | The result is the string `"31"`. It can be indexed or appended, but no longer acts as a numeric operand.
+(define b (number->string 31 «16»)) | Render the same number in hexadecimal. | The second argument names the base in decimal. The text `"1f"` contains no `#x` prefix.
+(define c («string->number» b 16)) | Parse b as hexadecimal. | The digits are worth one sixteen and fifteen units. This reverses the previous conversion and returns `31`.
+(define d (string->number «"2x"»)) | Try parsing the text 2x as decimal. | The parser requires a complete number. An invalid trailing letter makes the result `#f`, not the prefix `2`. The same text would be valid in a sufficiently high radix.
+(define e («or» d 0)) | Supply zero if conversion failed. | The failed parse is false, so the second operand supplies `0`. A successfully parsed zero would itself count as true.
+!3 | number->string | The input b is already text. This direction needs a string as its first argument.
+= (and (= c 31) (not d) (= e 0))

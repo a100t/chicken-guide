@@ -1,0 +1,53 @@
+Reading & writing forms
+@@ Names and calls | define · set! · call · variable reference · prefix notation
+(«define» x 3) | Bind x to 3. | Read the first name after `define` as the one being introduced. Later, bare `x` supplies the number `3`. Writing `(x)` would try to call that number.
+(define y («+» x 4)) | Add x and 4 to define y. | The procedure comes first. Substitute `3` for `x`: `(+ 3 4)` gives `7`. Spaces separate operands; there is no comma.
+(define «(twice n)» (+ n n)) | Define twice with one parameter n. | Parentheses around the header change the definition. This binds `twice` to a procedure. Its body waits for a call to supply `n`.
+(define z «(twice y)») | Bind z to the result of calling twice on y. | The call supplies `7` for both occurrences of `n`, so `z` gets `14`. Without the call, `twice` itself is a value you could store.
+(«set!» x z) | Replace the existing x with z. | `set!` changes the binding named on its left. Now `x` is `14`; `y` stays `7` because its initializer ran only once.
+!4 | (y twice) | The first position must produce a procedure. Here y holds 7.
+= (equal? (list x y z) '(14 7 14))
+
+@@ Nested expressions | operator position · zero arguments · grouping · application · computed procedure
+(define a (+ 2 «(* 3 4)»)) | Multiply 3 by 4 before adding 2. | Replace the inner call with `12`. What remains is `(+ 2 12)`, so `a` is `14`. Nesting determines which value feeds which call.
+(define b (* «(+ 2 3)» 4)) | Add 2 and 3 before multiplying by 4. | This time the first operand of `*` is `5`. No precedence rule moves the multiplication inside the addition.
+(define op «-») | Store the subtraction procedure without calling it. | A bare operator name behaves just like `a` or `b`. `op` now names the same procedure as `-`.
+(define c («op» b a)) | Call the stored procedure on b and a. | Substitute the procedure and both arguments: `(- 20 14)` gives `6`. Extra parentheses around `op` would request a separate zero-argument call.
+(define d («(if (> c 0) + -)» c 1)) | Select addition for positive c and subtraction otherwise, then apply it. | The inner `if` produces `+`, so the outer call is `(+ 6 1)`. The operator position can hold an expression, not just a name.
+!1 | (3 * 4) | Parentheses mark a call here. With 3 first, Scheme tries to apply a number.
+= (and (= c 6) (= d 7))
+
+@@ Data or evaluation | quote · apostrophe · symbol · list literal · empty list
+(define a «'»red) | Use the short prefix for the symbol red. | The apostrophe stops lookup. `red` would ask for a binding; `'red` supplies a symbol even if no such binding exists.
+(define b («quote» red)) | Write the long form for the same symbol. | The reader expands `'red` to `(quote red)`. Both `a` and `b` therefore hold the same symbol.
+(define c «'(+ 2 3)») | Keep an addition of 2 and 3 as a three-item list. | One quote protects the entire following datum. The first item is the symbol `+`, followed by two numbers. No addition runs.
+(define d («list» a (+ 2 3))) | Build a list from a and the sum of 2 and 3. | Unlike `quote`, `list` is an ordinary procedure. Its arguments evaluate to `red` and `5`, giving `(red 5)`.
+(define e «'()») | Write the empty list as quoted data. | The quote matters: `()` on its own is not a procedure call. The zero-argument call `(list)` also gives the empty list.
+!1 |  | Without the quote, red is an unbound variable on this sheet.
+= (and (eq? a b) (equal? d '(red 5)) (null? e))
+
+@@ Comments and skipped data | ; · #; · #| · block comment · datum comment
+(define a 3) «;» keep three | Start a line comment after binding a. | The reader ignores everything from the semicolon to the line ending. The closing parenthesis before it still counts.
+(define b (+ 1 «#;»99 2)) | Skip just the datum 99 in a sum. | After removing the next datum the call reads `(+ 1 2)`. The `2` is still an argument on the same line.
+(define c (list «#;»(+ 8 9) a b)) | Skip the entire nested sum in this list. | A parenthesized form is one datum. Neither `+` nor its operands become elements; the result is `(3 3)`.
+(define d (+ 1 «#| two words |#» 4)) | Hide the words two words in a block comment. | The closing marker lets the reader resume before `4`. Unlike a datum comment, this can contain arbitrary words.
+(define s «";"») | Bind s to a string containing one semicolon. | Inside a string the semicolon is data. It does not hide the closing quote or parenthesis.
+= (and (= a b) (equal? c '(3 3)) (= d 5))
+
+@@ Characters and strings | #\ · #\space · #\newline · escape · string literal
+(define c «#\a») | Write the character lowercase a. | The prefix introduces one character. There is no closing quote. Compare the character `#\a` with the symbol `'a`.
+(define s «"a"») | Write a string containing lowercase a. | The double quotes make a sequence of length one. `(string-ref s 0)` extracts the character stored in `c`.
+(define gap «#\space») | Use the named space character. | The letters after the backslash name a single character. `(string c gap c)` produces `"a a"`.
+(define nl «#\newline») | Spell a single line break as a character. | This value fits a character slot. A string containing a newline would still have to be indexed first.
+(define t "a«\n»b") | Insert a newline escape between a and b. | The escape occupies one position in the resulting string. Its length is `3`, and position `1` holds `nl`.
+!3 | space | Without the character prefix the reader sees a variable reference. This sheet has no space binding.
+= (and (char=? c (string-ref s 0)) (char=? nl (string-ref t 1)))
+
+@@ Numbers on the page | #b · #o · #d · #x · exponent
+(define b «#b»101) | Read 101 in binary. | The leftmost digit counts fours, so `101` in base two is `4 + 1`. The stored number is `5`.
+(define o «#o»17) | Read 17 in octal. | The digit at the left counts eights. One eight and seven units give decimal `15`.
+(define d «#d»17) | Request decimal explicitly for 17. | Decimal is the default. The extra prefix makes the contrast with `#o17` visible without changing the value of `17`.
+(define h «#x»ff) | Read ff as hexadecimal. | Each `f` stands for fifteen. The first counts sixteens, so the value is `255`, not a string of two letters.
+(define k 1.5«e2») | Scale 1.5 by ten squared using lowercase e. | The exponent belongs to the literal. This gives the inexact number `150.0`, without a separate multiplication call.
+!4 | #b | Binary digits can only be 0 or 1. The two letters f need base sixteen.
+= (equal? (list b o d h k) '(5 15 17 255 150.0))
