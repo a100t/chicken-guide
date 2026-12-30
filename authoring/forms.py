@@ -5,7 +5,7 @@ import re
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-EDITION = 'chicken-v3'
+EDITION = 'chicken-v4'
 VERSION = '6.1.0'
 GAP = '___'
 BASE = '(import (scheme base) (chicken base))'

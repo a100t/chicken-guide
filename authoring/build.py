@@ -8,6 +8,7 @@ from notes import kit_notes, practice_notes, shuffle_notes, guide_readme
 from dataclasses import dataclass
 import blocks
 import pairs
+import rewrite
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 from pygments.lexers import SchemeLexer
@@ -119,6 +120,9 @@ def deck(sheets):
                 yield card('result',s,i,'\n'.join(filter(None,(s.earlier(i),f.code,f.assertion(True)))),f.expected,f.note)
     for b in blocks.blocks():
         yield b.card()
+    for group in rewrite.rounds():
+        for c in group:
+            yield c.card()
     comparisons = pairs.read_pairs()
     for spell in (False,True):
         for p in comparisons:
@@ -146,6 +150,7 @@ def kit(sheets):
     yield 'probes.scm', probes(sheets)
     yield from blocks.kit(blocks.blocks())
     yield from pairs.kit(pairs.read_pairs())
+    yield from rewrite.kit()
     yield 'recall.scm', (HERE/'recall.scm').read_text(encoding='utf8').replace('@EDITION@',EDITION)
     yield 'cards.scm', scheme_deck(sheets)
     repair_list = ['# Correct the marked form', '',
@@ -250,6 +255,12 @@ def round_html(sheets,prefix, heading, groups, instruction, names=None):
         parts.append('<label class="blind"><input type="checkbox"> Hide feedback until I finish</label>')
         for j,c in enumerate(group,1):
             key = f'{target}-{j}'
+            if prefix=='rewrite':
+                parts.append(f'<section class="practice"><b>{c.ref} · {escape(c.title)}</b>{code(c.task)}<p>Keep <code>{escape(c.expected)}</code>. {escape(c.prompt)}</p>')
+                parts.append(field(c.key,key,'Equivalent expression, one line'))
+                answer=code(c.key)+explanation(c.note)+link(f's{c.sheet}',f'Review sheet {c.sheet:02} →')
+                parts.append(reveal(key,'solution','Other spelling and rule',answer)+'</section>')
+                continue
             sheet=sheets[c.sheet-1]
             form=sheet.forms[c.number-1]
             context='\n'.join(filter(None,(sheet.imports,sheet.earlier(c.number))))
@@ -274,7 +285,7 @@ def round_html(sheets,prefix, heading, groups, instruction, names=None):
 
 def drill_directory(sheets):
     parts = ['<div id="drills"><h2>Drill index</h2>',
-             '<div class="start">'+link('pairs','Predict pairs')+link('spell','Spell pairs')+link('fix','Repairs')+link('mix','Mixed')+link('blocks','Blocks')+link('shuffle','Shuffle')+'</div>',
+             '<div class="start">'+link('rewrite','Rewrite')+link('pairs','Predict pairs')+link('spell','Spell pairs')+link('fix','Repairs')+link('mix','Mixed')+link('blocks','Blocks')+link('shuffle','Shuffle')+'</div>',
              '<p class="guide">Choose a mode, then a topic. Next stays in the same mode. Results covers library sheets.</p>',
              '<div class="modes" role="group" aria-label="Drill mode">']
     for m in MODES[1:]:
@@ -401,6 +412,7 @@ def html(sheets):
     out.append('</div>')
     out.append(drill_directory(sheets))
     out.append(shuffle_notes())
+    out.append('<div class="extra-drills">'+round_html(sheets,'rewrite','Rewrite without changing the result',rewrite.rounds(),'Write one equivalent expression for each example. B rounds reverse the A rounds.')+'</div>')
     out.append('<div class="extra-drills">'+round_html(sheets,'fix','Repair a rejected line',fixes,'Rewrite the faulty line. Omit leading spaces. In a longer form, change only the highlighted line.')+'</div>')
     out.append('<div class="extra-drills">'+round_html(sheets,'mix','Mixed recall',list(mixes.values()),'Fill each blank independently.',list(mixes))+'</div>')
     out.extend(sheet_html(s,routes,repair_links) for s in sheets)
@@ -467,7 +479,11 @@ def book(sheets):
     pair_index = solutions+len(units)
     pair_answers = pair_index+len(comparisons)+1
     spell_index = pair_answers+len(comparisons)
-    shuffle = spell_index+1+len(comparisons)
+    rewrite_index = spell_index+1+len(comparisons)
+    changes = rewrite.rounds()
+    half=len(changes)//2
+    rewrite_answers = rewrite_index+1+len(changes)
+    shuffle = rewrite_answers+half
     pages = shuffle
     out = [f'#set document(title: "CHICKEN Scheme {VERSION} · Syntax", date: none)',
            f'#let version = "{VERSION}"\n#let edition = "{EDITION}"',
@@ -531,6 +547,7 @@ def book(sheets):
         tag(constructs,f'Blocks  ·  {len(units)} complete constructs',True)
         tag(pair_index,f'Pairs  ·  {len(comparisons)} spelling contrasts',True)
         tag(spell_index,'Spell  ·  write the syntax from the result',True)
+        tag(rewrite_index,f'Rewrite  ·  {sum(map(len,changes))} changes of form',True)
         tag(shuffle,'Shuffle and revisit misses  ·  local trainer',True)
         end()
         for groups in directories:
@@ -711,6 +728,38 @@ def book(sheets):
                 tag(pair_answers+p.number-1,'Compare the results',True)
             tag(spell_index if spell else pair_index,'All pairs')
             end()
+    assert page+1==rewrite_index
+    begin('Drills','Rewrite')
+    out.append('#text("Keep the result. Write the requested expression in one line. Each B round reverses the corresponding A round. Try it later, without the key.")')
+    for i,g in enumerate(changes):
+        if i%half==0:
+            out.append('#bar("'+('A / First direction' if i==0 else 'B / Reverse direction')+'")')
+        tag(rewrite_index+i+1,f'{i+1:02}   {g[0].title}   /   {g[0].ref}–{g[-1].ref}')
+    end()
+    for i,g in enumerate(changes):
+        begin('Rewrite  /  '+g[0].direction,f'Round {i+1:02}')
+        for c in g:
+            out.append(f'#bar({q(c.ref+"   /   "+c.title)})')
+            out.append(f'#listing({q(c.task)})')
+            out.append(f'#text("Keep ")#word({q(c.expected)})#text({q(". "+c.prompt)})\n')
+            out.append('#listing("______________________________________",dark:false)')
+        tag(rewrite_answers+i%half,'Compare both spellings',True)
+        if i+1<len(changes): tag(page+1,'Next round')
+        tag(rewrite_index,'All rewrites')
+        end()
+    for i,g in enumerate(changes[:half]):
+        begin('Rewrite  /  Answers',f'Rounds {i+1:02} and {i+half+1:02}')
+        out.append('#text("The first line answers B. The second line answers A. Both produce the value shown below them.")')
+        for c in g:
+            out.append(f'#bar({q(f"R{c.number:02}   /   {c.title}")})')
+            out.append(f'#listing({q(c.task+chr(10)+c.key)})')
+            out.append(f'#listing({q(c.expected)},dark:false)')
+            out.append(printed_note(c.note)+'\n')
+            tag(start+c.sheet-1,f'Review sheet {c.sheet:02}   /   {sheets[c.sheet-1].title}')
+        tag(rewrite_index+i+1,'Try A again')
+        tag(rewrite_index+i+1+half,'Try the reverse direction')
+        tag(rewrite_index,'All rewrites')
+        end()
     begin('Offline practice','Shuffle and review')
     for command, help_text in practice_notes():
         out.append(f'#listing({q(command)})\n#text({q(help_text)})\n')
@@ -721,7 +770,7 @@ def book(sheets):
     (ROOT/(EDITION+'.typ')).write_text('\n'.join(out)+'\n', encoding='utf8',newline='\n')
     print('Forms',start,'drills',practice,'symbols',compare,'index',lookup,'library',directory,'results',results,'lines',lines,'pages',pages)
     return dict(syntax=2, drills=drill_index, forms=start, gaps=practice, symbols=compare, index=lookup, library=directory,
-                results=results, lines=lines, repairs=fix, mixed=mix, blocks=constructs, pairs=pair_index, spell=spell_index, shuffle=shuffle, pages=pages)
+                results=results, lines=lines, repairs=fix, mixed=mix, blocks=constructs, pairs=pair_index, spell=spell_index, rewrite=rewrite_index, shuffle=shuffle, pages=pages)
 
 
 if __name__ == '__main__':

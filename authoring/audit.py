@@ -32,6 +32,13 @@ def kit():
         cards=list(b.deck(read_sheets()))
         assert len({c['id'] for c in cards})==len(cards)
         session('status',f'{len(cards)} cards')
+        for i,group in enumerate(b.rewrite.rounds(),1):
+            w=(root/'rewrite/work'/f'r{i:02}.scm').read_text(encoding='utf8')
+            for c in group: w=w.replace('___',c.key,1)
+            assert w==(root/'rewrite/answer'/f'r{i:02}.scm').read_text(encoding='utf8')
+        session('rewrite 1 7\n:show','Review: 1')
+        current=(root/(EDITION+'-missed.txt')).read_text().strip()
+        session('review\n'+next(c['key'] for c in cards if c['id']==current),'Score: 1/1')
         session('spell 1 3\n:show','Review: 1')
         progress=root/(EDITION+'-missed.txt')
         key=progress.read_text().strip()
@@ -42,7 +49,7 @@ def kit():
         session('block 1 1\n(define (square x)\n  (* x x))','Score: 1/1')
         session('exam 2\n:show\n:show','Score: 0/2')
         print('Recall: prediction, reverse, retry, review, block and exam controls OK')
-        for name in ['blocks/run.scm','pairs/run.scm','library.scm','probes.scm']:
+        for name in ['rewrite/run.scm','blocks/run.scm','pairs/run.scm','library.scm','probes.scm']:
             launch(name)
             print('Ran',name)
 
@@ -112,7 +119,7 @@ def site():
         page.locator('#fix1 .blind input').check()
         assert not page.locator('#fix1 .hint > div').first.is_visible()
         page.locator('#fix1 button').click()
-        for route in ('result85','mix1','fix1','b01','p01','write-p01','line1'):
+        for route in ('result85','mix1','fix1','b01','p01','write-p01','line1','rewrite1','rewrite7'):
             page.goto(source.as_uri()+'#'+route)
             scope={'result85':'#s85 .result.practice','line1':'#s1 .line.practice'}.get(route,'#'+route)
             form=page.locator({'result85':'#s85','line1':'#s1'}.get(route,'#'+route))

@@ -1,0 +1,119 @@
+@@ 3 | Protect a datum | '(+ 1 2)
+'(+ 1 2) | Use a single apostrophe before the entire list.
+(quote (+ 1 2)) | Spell the quotation operator in full.
+The reader turns the apostrophe into a `quote` form. The plus sign remains a symbol, and neither version computes the sum.
+
+@@ 26 | Build a proper list | '(2 3)
+(list 2 3) | Use a single list constructor with both numbers as arguments.
+(cons 2 (cons 3 '())) | Use two cons calls ending in a quoted empty list.
+The inner pair holds `3` and the terminator. The outer pair holds `2` and points to that inner pair. Replacing the inner call by a bare `3` would produce a dotted pair.
+
+@@ 27 | Select the second element | 'b
+(cadr '(a b c)) | Use one composed pair accessor.
+(car (cdr '(a b c))) | Use a tail selector inside a first-slot selector.
+Follow the letters between `c` and `r` from right to left. The tail is `(b c)`. Its first slot is the symbol `b`.
+
+@@ 29 | Substitute and splice | '(a 3 4 5)
+`(a ,(+ 1 2) ,@'(4 5)) | Use quasiquote, unquote the sum and splice the quoted tail.
+(cons 'a (cons (+ 1 2) '(4 5))) | Prepend with two cons calls. Keep the quoted tail intact.
+The addition contributes one element. The last list supplies the rest of the result. Quoting the whole template would also protect the addition from evaluation.
+
+@@ 7 | Bind one argument | 16
+(let ((x 4)) (* x x)) | Bind x to 4 in one ordinary let. Use the same multiplication.
+((lambda (x) (* x x)) 4) | Apply a one-argument lambda to 4 immediately. Keep x as its parameter.
+Both versions evaluate the initializer once, then bind `x` in the multiplication. The outer parentheses on the lambda version perform the call.
+
+@@ 8 | Make a name visible | 10
+(let* ((x 4) (y (+ x 1))) (* 2 y)) | Use a single sequential binding form for x and y.
+(let ((x 4)) (let ((y (+ x 1))) (* 2 y))) | Nest two ordinary lets, binding x outside y.
+The initializer for `y` must read the newly bound `x`. Nesting places the second initializer inside the scope of the first binding, giving `5` before doubling.
+
+@@ 14 | Choose a value | 'small
+(if (< 2 3) 'small 'large) | Use if with the test first and both quoted alternatives.
+(cond ((< 2 3) 'small) (else 'large)) | Use one tested cond clause and a final else clause.
+The first clause wins. Each clause wraps its test and body together, whereas the three operands of `if` sit side by side.
+
+@@ 15 | Stop on false | #f
+(and #f (/ 1 0)) | Use the two-operand conjunction. Keep the division in second position.
+(if #f (/ 1 0) #f) | Use if. Put the division in the true branch and return false otherwise.
+The first operand is false, so the division is unreachable. Replacing either control form with an ordinary eager two-argument procedure could evaluate the division.
+
+@@ 15 | Evaluate a fallback once | 0
+(or (string->number "0") 9) | Use or to keep a successful parse, otherwise return 9.
+(let ((x (string->number "0"))) (if x x 9)) | Bind the parse to x once with let. Test x and return x or 9 with if.
+The parser yields `0`, a true value. Introducing `x` keeps the one-evaluation behavior of `or` even when the first expression is expensive.
+
+@@ 16 | Pass a successful test | 7
+(cond ((assq 'k '((k . 7))) => cdr) (else 0)) | Use cond with an arrow to cdr and an else clause returning zero.
+(let ((p (assq 'k '((k . 7))))) (if p (cdr p) 0)) | Bind the lookup to p with let. Use if to read its tail on success and return zero otherwise.
+The successful test is the pair `(k . 7)`. In both versions there is one search, and `cdr` is called only on a successful result.
+
+@@ 24 | Spread the final list | 10
+(apply + 1 '(2 3 4)) | Use apply with a fixed first argument and a quoted three-number tail.
+(+ 1 2 3 4) | Write the four arguments directly in a single call to addition.
+Only the final argument of `apply` is spread. The leading `1` is already an individual argument. The resulting addition receives four numbers.
+
+@@ 20 | Separate the first argument | '(2 3)
+((lambda (x . xs) xs) 1 2 3) | Accept x separately in a dotted parameter list, then return xs.
+((lambda xs (cdr xs)) 1 2 3) | Gather all arguments in bare xs, then return its tail.
+The dotted form collects only the excess arguments. The other form collects all three and discards the first explicitly. Their behavior on zero arguments need not be identical.
+
+@@ 34 | Partially apply addition | '(3 4 5)
+(map (cut + <> 2) '(1 2 3)) | Supply map with a CHICKEN cut expression. Put the open slot before 2.
+(map (lambda (x) (+ x 2)) '(1 2 3)) | Supply map with an explicit lambda of x, adding 2 on its right.
+The open slot becomes the lambda parameter. Each input fills that one slot and the three resulting sums retain input order.
+
+@@ 42 | Compose two procedures | 3
+((compose car cdr) '(2 3 4)) | Compose car and cdr and immediately call the resulting procedure.
+(car (cdr '(2 3 4))) | Write two nested calls, taking the tail before reading the head.
+Composition applies its rightmost procedure first. For this nonempty tail the inner result is `(3 4)`; `car` selects `3`.
+
+@@ 39 | Collect multiple results | '(3 2)
+(call-with-values (lambda () (floor/ 17 5)) list) | Use call-with-values with a producer thunk and list as consumer.
+(receive (q r) (floor/ 17 5) (list q r)) | Use receive to bind q and r directly and list them in order.
+The division returns two values. One form forwards them to `list`; the other gives them names before constructing that same list.
+
+@@ 41 | Bind a value group | 1
+(receive (a b) (values 4 3) (- a b)) | Bind a and b with CHICKEN receive. Keep the difference in the body.
+(let-values (((a b) (values 4 3))) (- a b)) | Use standard let-values with one group, preserving the names and subtraction.
+Count the openings before `a`: one for the formals, one for the group and one for the group list in `let-values`. `receive` has no outer group list.
+
+@@ 79 | Prepend a fixed argument | '(a 1 2)
+((cut list 'a <...>) 1 2) | Use cut with a quoted a and a final rest slot, then call it on 1 and 2.
+((lambda xs (apply list 'a xs)) 1 2) | Use a bare rest parameter xs. Apply list with a fixed quoted a and the collected arguments.
+The rest slot corresponds to a list of remaining arguments. Spreading it after the symbol gives three list elements, rather than a nested final list.
+
+@@ 85 | Test membership as a boolean | #t
+(and (memq 'b '(a b c)) #t) | Turn the search into a boolean with and and a final true literal.
+(if (memq 'b '(a b c)) #t #f) | Use if with explicit true and false branches around the same search.
+The underlying hit is a suffix, `(b c)`. Both expressions discard that tail after using its truth value. A miss would give `#f` in both.
+
+@@ 87 | Put a prefix on a tail | '(a b c)
+(append '(a b) '(c)) | Use append with a quoted two-element prefix and singleton suffix.
+(cons 'a (cons 'b '(c))) | Use two nested cons calls, preserving the quoted suffix.
+Appending a proper two-element prefix allocates two pairs before the final tail. The nested spelling makes both new pairs explicit.
+
+@@ 90 | Cross a representation boundary | '#(1 4 9)
+(vector-map (lambda (x) (* x x)) '#(1 2 3)) | Map the lambda directly over a quoted vector.
+(list->vector (map (lambda (x) (* x x)) '(1 2 3))) | Map over the corresponding quoted list, then convert the result to a vector.
+Both expressions return vectors containing the squares. The second creates an intermediate list; the first works with vector positions directly.
+
+@@ 43 | Exact reciprocal | 1/4
+(/ 4) | Use the one-argument spelling of division.
+(/ 1 4) | Write the numerator explicitly with two-argument division.
+A single argument to division means the reciprocal. The numerator and denominator are both exact here, so the result remains an exact fraction.
+
+@@ 139 | Expose a left fold | 4
+(foldl - 10 '(1 2 3)) | Fold subtraction from the left with seed 10 and the three items in a quoted list.
+(- (- (- 10 1) 2) 3) | Write three nested binary subtractions, starting at 10 on the inside left.
+Keep the accumulated result on the left: the successive answers are `9`, `7`, `4`. A single variadic subtraction would hide the intermediate calls this exercise asks for.
+
+@@ 139 | Expose a right fold | -8
+(foldr - 10 '(1 2 3)) | Fold subtraction from the right with seed 10 and the three items in a quoted list.
+(- 1 (- 2 (- 3 10))) | Nest three binary subtractions, placing 10 at the innermost right position.
+The inner call subtracts `10` from `3`, producing `-7`. The next two steps compute `2 - -7` and `1 - 9`. Moving the seed changes the result.
+
+@@ 142 | Combine two tests | #t
+((conjoin positive? odd?) 5) | Build and immediately call the conjunction of positive? and odd? on 5.
+(and (positive? 5) (odd? 5)) | Use and with the two predicate calls written out, positive first.
+The combined procedure accepts the number once and passes it to both tests. In the expanded form, repeating this literal is harmless. Bind a side-effecting argument once before repeating its name.

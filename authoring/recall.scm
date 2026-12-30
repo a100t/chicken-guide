@@ -99,7 +99,7 @@
     (cond ((string=? kind "status") (print (length misses) " pending") (for-each print misses))
           ((and (string=? kind "carry") (> (length args) 1))
            (merge! (string-intersperse (cdr args) " ")) (save!) (print (length misses) " pending"))
-          ((member kind '("gap" "line" "result" "fix" "mix" "pair" "spell" "block" "exam" "review" "all"))
+          ((member kind '("gap" "line" "result" "fix" "mix" "pair" "spell" "block" "rewrite" "exam" "review" "all"))
            (let ((n (if (> (length args) 1) (positive (cadr args))
                         (if (string=? kind "review") (length cards) 10)))
                  (s (and (> (length args) 2) (positive (caddr args)))))
@@ -110,5 +110,5 @@
 (if (pair? args) (main args)
     (begin
       (print "CHICKEN Scheme | " (length cards) " cards | " (length misses) " pending")
-      (print "gap line result fix mix block pair spell all exam review status carry")
+      (print "gap line result fix mix block pair spell rewrite all exam review status carry")
       (main (string-split (ask "Mode [count [sheet]] > ")))))

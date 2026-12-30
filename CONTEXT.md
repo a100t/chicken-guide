@@ -21,6 +21,7 @@ The first sheet is silent on success. At the trainer prompt, `gap 5 1` selects t
 - A library form adds `| expression | expected` after the rule. The shorter spelling `procedure operands | expected | prompt | rule` generates one definition and check, binding `a` through `e` by position. For a mutation use `:a code | expected | prompt | rule` to observe `a` after the write. Check only deterministic values. Every Results gap takes a Scheme expression, including quotes when needed.
 - `marks.txt` and `mix.txt` point into these examples by `sheet.form`. Keep every mixed target unique. Keep the reference and drill directories separate.
 - `blocks.txt` gives a prompt, model definition and checks. `pairs.txt` marks one change with `«left¦right»` and specifies the expression to inspect after `=>`. The two alternatives must have different, repeatable results and each runs in a fresh local scope.
+- `rewrite.txt` pairs two expressions that yield the same checked result. Each spelling has its own production cue. The two directions belong to separate rounds. Check the examples on the stated inputs; a matching result need not imply equivalent behavior for every input.
 - The CLI reads the generated Scheme data deck without evaluating it. Its saved file contains missed IDs, not submitted text. Keep IDs stable or change the edition in `forms.py` when replacing or reordering cards.
 
 ## Rebuild from the guide directory
@@ -33,4 +34,4 @@ python -X utf8 authoring/build.py
 python -X utf8 authoring/audit.py
 ```
 
-`check.py` runs all accepted sheets plus the deliberate failures. `build.py` produces both HTML files, the ZIP, README, standalone Typst and PDF. `audit.py kit` runs the four packaged check groups and local trainer sessions in a temporary directory. `audit.py book` checks page boundaries, links, forms and assertions. `audit.py site` checks anchors, card keys, embedded ZIP and mode navigation in a narrow offline browser with page scripts disabled.
+`check.py` runs all accepted sheets plus the deliberate failures. `build.py` produces both HTML files, the ZIP, README, standalone Typst and PDF. `audit.py kit` runs the five packaged check groups and local trainer sessions in a temporary directory. `audit.py book` checks page boundaries, links, forms and assertions. `audit.py site` checks anchors, card keys, embedded ZIP and mode navigation in a narrow offline browser with page scripts disabled.

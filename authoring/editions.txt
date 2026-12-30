@@ -1,3 +1,4 @@
 chicken-v1 | Five forms per sheet with bidirectional syntax pairs, executable checks and local recall.
 chicken-v2 | Repair a line in its full expression. See earlier bindings, follow symbol links to the precise form and distinguish repeated terms in the index.
 chicken-v3 | Add 60 CHICKEN forms, including explicit and implicit renaming, recursive expressions, fold direction and 30 checked library results.
+chicken-v4 | Rewrite 24 expressions in both directions. Keep the result, change the syntax and compare the two working forms.
