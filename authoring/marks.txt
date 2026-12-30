@@ -51,3 +51,9 @@ Arrows and slashes
 -> | encode or decode text | 54.3 54.5
 / | reciprocal or quotient with remainder | 43.4 45.4 45.5
 / | first replacement or every replacement | 117.1 117.2
+
+CHICKEN call patterns
+[ ] | delimit a call, literal or binding | 133.1 133.3 133.4
+* | parallel or sequential defaults | 82.4 136.1
+l / r | which way to combine | 139.1 139.2
+! | return a mapping or update its pair | 140.4 140.5

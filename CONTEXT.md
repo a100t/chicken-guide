@@ -16,7 +16,7 @@ The first sheet is silent on success. At the trainer prompt, `gap 5 1` selects t
 
 ## Source format
 
-- `authoring/01-reading.txt` through `22-buffers.txt` each contain a chapter of six `@@` sheets. Each header has a title, five index keys separated by ` · ` and optionally a library import set. Separate fields with ` | `.
+- The numbered text files in `authoring/` each contain a chapter of six `@@` sheets. Each header has a title, five index keys separated by ` · ` and optionally a library import set. Separate fields with ` | `.
 - A language form is `code | prompt | rule`. Mark one span with `«…»`, keep leading indentation outside the marks and use `↵` to break a code line. Use paired backticks for inline code in the rule. Optional `= expression` checks the final state. An `!3 | replacement | reason` entry substitutes the marked span in the third form. The altered script must fail on its own under CHICKEN, even with assertions removed.
 - A library form adds `| expression | expected` after the rule. The shorter spelling `procedure operands | expected | prompt | rule` generates one definition and check, binding `a` through `e` by position. For a mutation use `:a code | expected | prompt | rule` to observe `a` after the write. Check only deterministic values. Every Results gap takes a Scheme expression, including quotes when needed.
 - `marks.txt` and `mix.txt` point into these examples by `sheet.form`. Keep every mixed target unique. Keep the reference and drill directories separate.

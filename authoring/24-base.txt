@@ -1,0 +1,44 @@
+CHICKEN base procedures
+@@ Folding direction | foldl · foldr · left fold · right fold · seed position | (chicken base)
+foldl list 0 '(1 2 3) | '(((0 1) 2) 3) | Nest calls to list from the left, starting with zero. | Each call receives the accumulated result first and the next element second. The first pair is `(0 1)`. The next call nests that whole pair beside `2`.
+foldr list 0 '(1 2 3) | '(1 (2 (3 0))) | Nest the same calls from the right. | Now the element comes first. The innermost call produces `(3 0)`; the next wraps it with `2`, and the outermost wraps that result with `1`.
+foldl - 10 '(1 2 3) | 4 | Subtract the numbers one after another from 10. | The accumulator passes through `9`, `7`, then `4`. A noncommutative operation exposes the direction of the fold.
+foldr - 10 '(1 2 3) | -8 | Use 10 at the right end of the nested subtractions. | Work from the inside: `3 - 10` gives `-7`, then `2 - -7` gives `9`, finally `1 - 9` gives `-8`.
+foldr cons '() '(1 2 3) | '(1 2 3) | Rebuild a proper list with its original order and an empty final tail. | The last item is paired with `()` first. Each earlier item is then put in front of the list already built.
+!3 | map | map would need two input lists after the procedure. Here 10 is an initial value, not a list.
+
+@@ Association list updates | alist-ref · alist-update · alist-update! · missing key · returned head | (chicken base)
+list (cons 'x 1) | '((x . 1)) | Allocate a writable association list with one dotted entry. | The outer list has one element. Its inner pair holds the key `x` and payload `1` directly, so a tail read gives the number.
+alist-ref 'x a | 1 | Retrieve the payload for x without the key. | CHICKEN returns the entry's `cdr`. In contrast, `(assq 'x a)` would return the pair `(x . 1)`.
+alist-ref 'z a eq? 'none | 'none | Supply identity comparison and the fallback symbol none. | Arguments follow the order key, table, comparison, fallback. The missing key takes the last value directly; it is not called as a procedure.
+alist-update 'x 4 a | '((x . 4)) | Make a version where x maps to 4 without changing a. | The new payload goes between the key and table. Retain the returned list as `d`; the next form checks the original through `a`.
+(define old (alist-ref 'x a))↵(define e («alist-update!» 'x 8 a)) | Update the existing entry for x in place after saving its old value. | The saved value is `1`, showing the previous copy left `a` intact. Now both `a` and `e` see `8`. Keep the return value too: inserting a missing key can produce a new head. | (list old (alist-ref 'x a)) | '(1 8)
+
+@@ Shaping a list | compress · intersperse · join · flatten · boolean mask | (chicken base)
+compress '(#t #f #t) '(a b c) | '(a c) | Use three booleans to retain the first and last items. | The mask comes first. Its middle false value suppresses the matching item `b` without disturbing the order of the other two.
+intersperse a 'and | '(a and c) | Insert the symbol and between adjacent elements. | Supply one element as the separator. No separator is inserted before the first item or after the last.
+join '((1 2) (3) (4 5)) | '(1 2 3 4 5) | Concatenate the lists one level down. | The input is one list of lists. Joining removes their outer grouping while preserving the order within each one.
+join '((a) (b) (c)) '(x y) | '(a x y b x y c) | Join singleton lists with a two-item separator list. | The separator itself is spliced between neighboring groups. Supplying the pair of symbols adds two elements at each boundary.
+flatten '(a (b (c)) d) | '(a b c d) | Remove the nesting all the way down. | The symbols inside the second and third levels emerge alongside `a` and `d`. A single level of concatenation would not reach `c` here.
+
+@@ Procedures from predicates | conjoin · disjoin · complement · list-of? · flip | (chicken base)
+(define a ((«conjoin» positive? odd?) 4)) | Require both predicates to accept 4. | The inner call builds a predicate and the outer call passes `4`. Positive succeeds, odd fails, so the combined test fails. | a | #f
+(define b ((«disjoin» positive? odd?) 4)) | Accept 4 if either test succeeds. | The first predicate already accepts `4`. Unlike the conjunction, the disjunction needs only one successful test. | b | #t
+(define c ((«complement» odd?) 4)) | Negate the predicate before applying it. | The inner call returns a procedure. Applying it to an even number negates the false result of `odd?`. | c | #t
+(define d ((«list-of?» number?) '(2 3 x))) | Require a list with only numerical elements. | The last element is a symbol. Even with two successful elements the complete check is false. | d | #f
+(define e ((«flip» -) 3 10)) | Swap the two arguments before subtraction. | The outer call supplies `3` and `10`. The returned procedure forwards them as `(- 10 3)`, producing `7`. | e | 7
+!5 | map | map needs a procedure and input lists. Here only the procedure is supplied before the outer call gives it two numbers.
+
+@@ Resizing vectors | vector-resize · subvector · shrinking a vector · extension slots · slice copy | (chicken base)
+vector 2 4 6 | '#(2 4 6) | Allocate three writable slots with the first three positive even numbers. | Start with a fresh vector so that the final write can distinguish an independent slice from a shared view.
+vector-resize a 5 9 | '#(2 4 6 9 9) | Grow to five slots and use 9 for new positions. | The number `5` is the desired total size, not a count of extra slots. The first three positions retain their values.
+vector-resize b 2 | '#(2 4) | Return the first two slots in a smaller vector. | Shrinking retains a prefix. No fill argument is necessary because there are no new positions to initialize.
+subvector a 1 3 | '#(4 6) | Select the range starting at 1 and stopping before 3. | The first selected position becomes slot zero of `d`. Its two values are copied out of `a`.
+(«vector-set!» d 0 8) | Write 8 into the first slot of the slice. | The copied slot changes without altering position `1` of the original. The check reads those two corresponding locations side by side. | (list (vector-ref a 1) (vector-ref d 0)) | '(4 8)
+
+@@ Symbol identity | symbol-append · string->uninterned-symbol · interned symbol · fresh symbol · name equality | (chicken base)
+symbol-append 'red '- 'fox | 'red-fox | Assemble one symbol from three symbol names. | No separator is automatic. The middle symbol contributes the hyphen, so the final name is `red-fox`.
+string->symbol "red-fox" | 'red-fox | Intern the same name from a string. | The string contains the hyphen already. The reader and the ordinary conversion agree on the interned name.
+eq? a b | #t | Ask whether both constructions reached the same interned symbol. | The symbol table returns one identity for this name. The spellings used to construct it no longer matter.
+(define d («string->uninterned-symbol» "red-fox")) | Make a fresh symbol with the same visible name. | The name alone does not determine identity for an uninterned symbol. This one is distinct from `b`. | (eq? b d) | #f
+string=? (symbol->string b) (symbol->string d) | #t | Compare just the text of the two names. | Converting to strings loses the identity distinction. Now the contents match even though the symbols failed `eq?`.

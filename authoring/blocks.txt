@@ -246,3 +246,24 @@ Define syntax twice using syntax-rules with no literals. Match underscore and e.
 (define x (twice (begin (set! n (+ n 1)) 7)))
 (assert (= n 1))
 (assert (= x 14))
+
+@@ 136 | Dependent bounds
+> With one supplied number, the second default can read the new `lo`. Supplying both numbers skips that default.
+Define bounds with a dotted rest argument args. Use let-optionals* to default lo to 0 and hi to lo plus 1 on one line. Return both as a list.
+(define (bounds . args)
+  (let-optionals* args ((lo 0) (hi (+ lo 1)))
+    (list lo hi)))
+==
+(assert (equal? (bounds) '(0 1)))
+(assert (equal? (bounds 4) '(4 5)))
+(assert (equal? (bounds 4 9) '(4 9)))
+
+@@ 139 | Fold digits into a number
+> The accumulated value is the first lambda parameter. Multiplication shifts each earlier digit one decimal place left before the next digit is added.
+Define digits of xs. On line two start a left fold with a lambda of n and d adding n times 10 to d. Put the initial 0 and xs on the last line.
+(define (digits xs)
+  (foldl (lambda (n d) (+ (* n 10) d))
+    0 xs))
+==
+(assert (= (digits '(3 0 5)) 305))
+(assert (= (digits '()) 0))

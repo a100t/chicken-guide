@@ -54,7 +54,7 @@
 
 // A small syntax theme kept here so the book has no package dependencies.
 #let tokens = regex(`"(?:\\.|[^"\\])*"|#\\(?:[a-zA-Z]+|.)|#;|#\|.*?\|#|;.*|,@|'[^()\s,;]*|[^()\s,;]+|\S`.text)
-#let keys = "define define-values define-syntax define-record-type define-record define-library set! set!-values lambda case-lambda if cond case and or when unless else => begin let let* letrec letrec* let-syntax letrec-syntax let-values let*-values receive let-optionals guard do parameterize syntax-rules import export module only except rename prefix quote quasiquote cond-expand delay delay-force handle-exceptions condition-case cut cute and-let* #!optional #!key #!rest".split(" ")
+#let keys = "define define-values define-syntax define-record-type define-record define-library set! set!-values lambda case-lambda if cond case and or when unless else => begin let let* letrec letrec* let-syntax letrec-syntax let-values let*-values receive let-optionals let-optionals* fluid-let rec er-macro-transformer ir-macro-transformer guard do parameterize syntax-rules import export module only except rename prefix quote quasiquote cond-expand delay delay-force handle-exceptions condition-case cut cute and-let* #!optional #!key #!rest".split(" ")
 #let types = "#t #f assert cons car cdr list map apply values display write read vector string append reverse for-each call/cc call-with-values error force print + - * / = > < <= >= not".split(" ")
 #let colored(s, dark) = {
   let colors = if dark {(rgb("cfb9ff"), rgb("86eed8"), rgb("ffdb88"), rgb("ffb499"), rgb("a7c4d4"), rgb("f4f8ff"))} else {(rgb("683aa0"), sea, rgb("88420c"), rgb("983522"), dim, ink)}

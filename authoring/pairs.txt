@@ -247,3 +247,36 @@ Both operations can produce sorted values. Only `sort!` rearranges the vector be
 => r
 == "a_b2" | "a_b_"
 The first match covers the `1`. The variant ending in `/all` continues to the `2` as well. Each match contributes one underscore.
+
+@@ 135 | Shadow or temporarily replace
+? Choose a fresh lexical binding or a temporary change to the location read by get.
+(define x 4)
+(define (get) x)
+(define n («let¦fluid-let» ((x 9)) (get)))
+=> (list n x)
+== '(4 4) | '(9 4)
+The closure reads the original location. Only `fluid-let` puts `9` in that location during the call. Both versions leave `4` outside the body.
+
+@@ 139 | Which end gets the seed?
+? Choose the fold arranging the seed on the left or the right of the subtraction chain.
+(define x («foldl¦foldr» - 10 '(1 2 3)))
+=> x
+== 4 | -8
+On the left, start at `10` and subtract `1`, `2`, `3`. On the right, subtract `10` from `3` first, then compute `2 - -7` and finally `1 - 9`.
+
+@@ 140 | Observe the old entry
+? Return a new association list or update the original pair. Check both lookups.
+(define a (list (cons 'k 2)))
+(define b («alist-update¦alist-update!» 'k 7 a))
+(define x (alist-ref 'k a))
+=> (list x (alist-ref 'k b))
+== '(2 7) | '(7 7)
+The returned list always maps `k` to `7`. Reading through the old name distinguishes a separate mapping from a write to the original pair.
+
+@@ 144 | Same spelling, same object?
+? Intern the name or allocate a new symbol whose name is also red.
+(define sym («string->symbol¦string->uninterned-symbol»
+              "red"))
+=> (eq? sym 'red)
+== #t | #f
+Interning reuses the symbol denoted by the quoted identifier. The second conversion gives a fresh identity each time, even with the same three letters.

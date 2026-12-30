@@ -1,0 +1,54 @@
+CHICKEN binding & expansion
+@@ Brackets, braces and data | square brackets · braces · quoted brackets · bracketed clause · reader delimiters
+(define a «[+ 2 3]») | Add 2 and 3 using square delimiters. | CHICKEN reads the same call as `(+ 2 3)`. Brackets group a form; they do not introduce an indexing operation.
+(define b «{* a 2}») | Double a with a brace-delimited call. | Braces work the same way here. After looking up `a`, the evaluator multiplies `5` by `2`.
+(define c «'[+ 2 3]») | Keep the bracketed addition as data. | The apostrophe changes evaluation. The resulting list contains the symbol `+` and two numbers. The choice of delimiters is no longer present in the data.
+(define d (let («[x 4] [y 3]») (- x y))) | Use square delimiters for the two bindings x to 4 and y to 3. | The outer parentheses still enclose the binding list. Each bracketed expression supplies one name and one initializer.
+(define e (cond «[(< a b) 'up]» [else 'down])) | Use a bracketed clause to return up if a is below b. | The test `(< a b)` is the first item of the clause. It succeeds, so the quoted result is `up`. Use parentheses throughout for portable R7RS source.
+!1 | [2 + 3] | Changing the delimiters does not change prefix order. The first item here would try to call the number 2.
+= (and (= a 5) (= b 10) (equal? c '(+ 2 3)) (= d 1) (eq? e 'up))
+
+@@ Recursion as a value | rec · named lambda · recursive expression · local recursion · recursive argument
+(define sum↵  («rec» (go n)↵    (if (zero? n) 0 (+ n (go (- n 1)))))) | Give this recursive procedure the internal name go. | CHICKEN's `rec` returns the procedure without starting it. The recursive reference `go` is local to the definition. The outer `define` saves the procedure as `sum`.
+(define a «(sum 3)») | Start the sum at 3 using its external name. | The body adds `3`, `2` and `1` before reaching the zero case. Calling `go` here instead would miss the local binding.
+(define b («map» sum '(0 1 2))) | Pass sum to a traversal of three counts. | Each call starts a fresh recursion. The results are `0`, `1` and `3`; the recursive name never escapes into the caller's source.
+(define size↵  (rec n «(lambda (xs)»↵           (if (null? xs) 0 (+ 1 (n (cdr xs))))))) | In the long spelling, begin a one-parameter lambda on xs. | The long form pairs `n` with a procedure expression. The short header would be `(n xs)`. Both let the body call itself through `n`.
+(define c «(size b)») | Count the elements of b with the second procedure. | Three successive tails reach the empty list. Unlike `sum`, `size` ignores the elements' numerical values.
+!2 | (go 3) | go is visible only in the recursive expression. Use the name bound to the result of that expression.
+= (and (= a 6) (equal? b '(0 1 3)) (= c 3))
+
+@@ Temporarily changing a binding | fluid-let · dynamic rebinding · restored value · temporary assignment · lexical shadowing
+(define x «4») | Give x the starting value 4. | Keep an ordinary variable for this comparison. No parameter object or getter is installed on the variable itself.
+(define «(get)» x) | Define a reader named get taking no arguments. | The body reads the original location for `x` on each call. It does not save the number `4` when the procedure is defined.
+(define a («let» ((x 9)) (get))) | Shadow x with a new lexical binding around the call. | The caller's new `x` is invisible to the previously defined `get`. The procedure therefore reads `4`.
+(define b («fluid-let» ((x 9)) (get))) | Temporarily replace the value in the existing location. | This time the call reaches the temporarily changed location. `get` reads `9` even though the procedure body is unchanged.
+(define c «(get)») | Read x through the same procedure after the body exits. | Leaving the temporary extent restores `4`. Compare the three readings: shadowed `4`, temporarily changed `9`, restored `4`.
+!4 | parameterize | x holds an ordinary integer. parameterize would try to use it as a parameter procedure.
+= (equal? (list a b c) '(4 9 4))
+
+@@ Dependent optional defaults | let-optionals* · optional rest variable · dependent default · argument tail · default scope
+(define (span . args)↵  («let-optionals*» args ((lo 1) (hi (+ lo 2)))↵    (list lo hi))) | Bind optional arguments in order so hi can use lo. | The star places `lo` in scope when the second default runs. The input is an ordinary rest list, so the same form can also process a previously built list.
+(define a «(span)») | Use both defaults. | The first default supplies `1`. The second then computes `(+ 1 2)`, so the pair of bounds is `(1 3)`.
+(define b «(span 8)») | Supply only the lower bound 8. | The second default reads the supplied value. The upper bound becomes `10`, rather than the `3` obtained in the empty call.
+(define c «(span 8 9)») | Supply both 8 and 9. | Neither default is needed. Supplying the upper bound explicitly takes precedence over the expression that adds two.
+(define d↵  (let-optionals* '(3 4 5) ((x 0) «tail»)↵    (list x tail))) | Collect the unconsumed arguments in the final name tail. | The final name stands alone, without a default pair. After binding `x` to `3`, it gets the proper list `(4 5)` and the body returns `(3 (4 5))`.
+!1 | let-optionals | The unstarred form does not put the new lo in scope for the other default. There is no outer lo on this sheet.
+= (and (equal? a '(1 3)) (equal? b '(8 10)) (equal? c '(8 9)) (equal? d '(3 (4 5))))
+
+@@ Explicit renaming | er-macro-transformer · rename · use-site expression · definition environment · expansion procedure
+(import «(chicken syntax)») | Import the CHICKEN macro transformer library. | With a procedural transformer, the macro gets source syntax before its operands run. Prefer `syntax-rules` for simple pattern substitution; here we want to see which binding is inserted.
+(define-syntax plus1↵  («er-macro-transformer»↵    (lambda (form rename compare)↵      (list (rename '+) (cadr form) 1)))) | Wrap the expansion procedure in the explicit-renaming transformer. | In `(plus1 n)` the second item of `form` is the operand `n`. The expansion constructs a call with that operand and `1`. Renaming the introduced `+` selects addition from the definition environment.
+(define a «(plus1 4)») | Expand plus1 on 4. | Read the expansion as `(+ 4 1)`. The transformer constructs the call; the resulting program does the arithmetic.
+(define b (let ((+ -)) «(plus1 4)»)) | Invoke plus1 on 4 where the local plus denotes subtraction. | The renamed operator still denotes ordinary addition. The local rebinding cannot redirect that introduced identifier, so `b` is `5`.
+(define c (let ((+ -)) (plus1 «(+ 4 1)»))) | Supply the caller's own plus expression with operands 4 and 1. | The supplied operand retains its original scope. It subtracts to get `3`. The introduced addition then adds one to that result, giving `4`.
+!3 | (plus1) | This transformer reads the second item of the input form with cadr. An empty invocation has no operand to extract.
+= (equal? (list a b c) '(5 5 4))
+
+@@ Implicit renaming | ir-macro-transformer · inject · use-site binding · implicit renaming · macro hygiene
+(import «(chicken syntax)») | Import the transformer constructors. | The second argument of an implicit-renaming transformer is conventionally named `inject`. It lets the transformer deliberately select an identifier from the caller's environment.
+(define-syntax add1↵  («ir-macro-transformer»↵    (lambda (form inject compare)↵      (list '+ (cadr form) 1)))) | Use the transformer that protects introduced identifiers by default. | Here the plain symbol `+` in the generated form denotes the definition's addition procedure. No explicit call to `rename` is needed.
+(define-syntax local1↵  (ir-macro-transformer↵    (lambda (form inject compare)↵      (list «(inject '+)» (cadr form) 1)))) | Make the generated operator use the caller's binding of plus. | Only the operator changes. The input operand still comes from `cadr` of the form, but this version deliberately lets the caller choose what `+` means.
+(define a (let ((+ -)) «(add1 8)»)) | Call the protected macro on 8 under local subtraction. | The introduced operator refers back to addition. The result is `9`, just as it would be outside the local binding.
+(define b (let ((+ -)) «(local1 8)»)) | Call the macro that selects the local operator on 8. | Injection selects the caller's `+`, bound here to subtraction. The resulting call computes `8 - 1`, yielding `7`.
+!5 | (local1) | The expansion needs an operand in the second position of the macro call.
+= (and (= a 9) (= b 7))
